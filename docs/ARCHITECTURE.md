@@ -15,9 +15,9 @@ This document is the **rulebook** for the codebase. Every change must follow it.
 
 | Layer      | Technology                                                        |
 |------------|-------------------------------------------------------------------|
-| API        | ASP.NET Core 8, MediatR (CQRS), FluentValidation, JWT bearer auth |
-| Data       | EF Core 8 + SQL Server (`.\SQLEXPRESS`, database `NSBM_ICU`)      |
-| Identity   | ASP.NET Core Identity, roles: `Student`, `Lecturer`, `Industry`, `Admin` |
+| API        | Node.js 22+ (TypeScript, ESM), Fastify 5, JWT bearer auth (`jose`) |
+| Data       | PostgreSQL 17 through Prisma 6 (database `nsbm_icu`)              |
+| Identity   | Own user store (PBKDF2 password hashes), roles: `Student`, `Lecturer`, `Industry`, `Admin`, `Registrar` |
 | Web        | React 19, Vite, TypeScript, Tailwind CSS, TanStack Query, Zustand, React Router |
 
 | Service | URL                     |
@@ -25,124 +25,109 @@ This document is the **rulebook** for the codebase. Every change must follow it.
 | API     | http://localhost:5300   |
 | Web     | http://localhost:5301   |
 
+The API runs on Linux (or any OS with Node.js); production uses the container in `deploy/api`.
+
 ---
 
 ## 2. Solution layout
 
 ```
 Code/
-├─ NSBM.ICU.slnx
-├─ start.bat                        one-click: migrate DB, start API + web
+├─ start.bat                        one-click (Windows dev): dev database, API + web
+├─ docker-compose.yml               production: PostgreSQL, API, nginx web
 ├─ docs/                            architecture + guides
-├─ src/
-│  ├─ NSBM.ICU.Domain/              entities, enums, constants — no dependencies
-│  ├─ NSBM.ICU.Application/         use cases (CQRS), DTOs, validation, interfaces
-│  ├─ NSBM.ICU.Infrastructure/      EF Core, Identity, JWT, seeding, external services
-│  └─ NSBM.ICU.API/                 HTTP surface: controllers, middleware, DI wiring
-└─ web/                             React client
+├─ server/                          Node.js API
+│  ├─ prisma/                       schema.prisma + migrations
+│  ├─ scripts/dev-database.ts       local PostgreSQL (embedded, no install) on port 5433
+│  ├─ src/
+│  │  ├─ domain/                    entities' rules, enums, roles — no dependencies
+│  │  ├─ application/               use cases, DTOs, validation, interfaces
+│  │  ├─ infrastructure/            Prisma, identity, JWT, e-mail, AI, Excel, seeding
+│  │  ├─ api/                       HTTP surface: Fastify app, routes, binding, auth, problems
+│  │  ├─ config/settings.ts         settings from the environment, refuses unsafe values
+│  │  ├─ shared/                    dates and text helpers
+│  │  └─ main.ts                    composition root: migrate, seed, start
+│  └─ test/                         vitest unit tests
+├─ tests/api/regression_test.py     API regression suite (769 checks)
+└─ web/                             React client (+ Playwright e2e)
 ```
 
 ### Dependency rule (never broken)
 
 ```
-API ──► Application ──► Domain
- └────► Infrastructure ──► Application
+api ──► application ──► domain
+ └────► infrastructure ──► application
 ```
 
-* **Domain** knows nothing about other layers.
-* **Application** depends only on Domain and on *interfaces it owns*
-  (`IApplicationDbContext`, `ICurrentUser`, `ITokenService`, `IIdentityService`, `IDateTime`).
-* **Infrastructure** implements those interfaces.
-* **API** is thin: it maps HTTP ⇄ MediatR requests. No business logic in controllers.
+* **domain** knows nothing about other layers.
+* **application** depends only on domain and on *interfaces it owns* (`application/common/interfaces.ts`:
+  clock, current user, token service, AI interviewer, e-mail, report writer, demo data).
+* **infrastructure** implements those interfaces.
+* **api** is thin: it binds HTTP to a use case. No business logic in routes.
 
 ---
 
 ## 3. Backend conventions
 
-### 3.1 Domain (`NSBM.ICU.Domain`)
+### 3.1 Domain (`server/src/domain`)
 
 ```
-Common/          BaseEntity, AuditableEntity
-Constants/       Roles (string constants used by [Authorize] and seeding)
-Enums/           one enum per file (persisted and serialized as strings)
-Rules/           pure, stateless business rules (e.g. SkillSignalRules)
-Entities/<Area>/ one entity per file, grouped by business area
+enums.ts         every enumeration (persisted and serialized as its name)
+roles.ts         role names used by route access rules and seeding
+entities/        state rules that belong to one aggregate (e.g. AI interview session, partner content)
+rules/           pure, stateless business rules (skill signals, streaks, venue clashes, pattern checks …)
+domainRuleError.ts  raised when a rule is broken (→ 400 problem)
 ```
 
-* Entities expose `Id` and audit fields from the base classes.
-* State changes with a rule attached go through an entity method (e.g. `Student.ChooseCareerPath`).
-* Partner-authored, moderated content (`IndustryTask`, `Vacancy`) derives from `PartnerContent`, which owns
-  the moderation lifecycle (Pending → Approved/Rejected, resubmit on edit, `CanBeEdited`, `CanBeReviewed`).
-* Enums are persisted as strings (configured in Infrastructure).
+* Partner-authored, moderated content (tasks, vacancies, events) shares one moderation lifecycle
+  (Pending → Approved/Rejected, resubmit on edit, can-be-edited / can-be-reviewed).
 
-### 3.2 Application (`NSBM.ICU.Application`)
+### 3.2 Application (`server/src/application`)
 
 ```
-Common/
-  Behaviours/    ValidationBehaviour (MediatR pipeline)
-  Exceptions/    NotFoundException, ForbiddenAccessException, ValidationException, BusinessRuleException
-  Evidence/      the skill-evidence engine (listed vs practice signal vs missing) shared by readiness,
-                 the match center and candidate review
-  Extensions/    profile resolution (GetCurrentStudent/Partner/AdministratorAsync, EnsureCompanyAccessAsync)
-  Moderation/    IReviewCommand, ReviewCommandValidator<T>, ApplyReview / EnsureEditableBy — shared by
-                 every review and partner-edit handler
-  Interfaces/    IApplicationDbContext, ICurrentUser, ITokenService, IIdentityService, IDateTime, IDemoDataService
-  Models/        cross-feature models (AuthenticatedUser, AccessToken, later PagedResult<T>)
-Features/<Feature>/
-  Commands/<UseCase>/   <UseCase>Command.cs  (+ handler + validator in the same file)
-  Queries/<UseCase>/    <UseCase>Query.cs    (+ handler in the same file)
-  Dtos/                 response DTOs for the feature
-  *.cs (feature root)   internal helpers shared by that feature's handlers only (builders, loaders)
-DependencyInjection.cs
+common/
+  errors.ts       NotFoundError, ForbiddenError, ValidationError, BusinessRuleError, BindingError
+  validation.ts   declarative validators (same field keys and messages the web app expects)
+  interfaces.ts   ports implemented by infrastructure; AppContext passed to every use case
+  evidence/ moderation/ reports/ …  helpers shared by several features
+features/<feature>/
+  <useCase>.ts    one use case per file: input type, validator, handler
+  <feature>Dtos.ts  response shapes for the feature
+  *.ts            helpers shared by that feature's use cases only
 ```
 
 Rules:
 
-1. **One use case per file**: request record, its validator and its handler live together in
-   `Features/<Feature>/{Commands|Queries}/<UseCase>/<UseCase>Command.cs`. Nothing else goes in.
-2. Handlers return DTOs, never entities.
-3. Validation is declarative (FluentValidation) and runs automatically through
-   `ValidationBehaviour` — handlers do not re-validate input shape.
-4. Business rule violations throw `BusinessRuleException`; missing data throws
-   `NotFoundException`; role/ownership violations throw `ForbiddenAccessException`.
-5. Authorization by role is declared on controllers (`[Authorize(Roles = Roles.X)]`).
-   Ownership checks (e.g. "this vacancy belongs to my company") live in handlers; the signed-in
-   profile is resolved with `GetCurrentStudentAsync` / `GetCurrentPartnerAsync` / `GetCurrentAdministratorAsync`.
-6. Application stays database-provider agnostic: only core EF Core APIs (no `AsSplitQuery`, no SQL).
-   Provider behaviour (e.g. split queries by default) is configured in Infrastructure.
-7. When a projection needs a domain rule (e.g. `IndustryTask.CanBeEdited`), load the entity and map in
-   memory rather than re-writing the rule as a LINQ expression.
+1. **One use case per file**. Nothing else goes in.
+2. Use cases return DTOs, never database rows.
+3. Validation is declarative and runs before the handler — handlers do not re-validate input shape.
+4. Rule violations throw `BusinessRuleError`/`DomainRuleError`; missing data `NotFoundError`; role or ownership
+   violations `ForbiddenError`.
+5. Role access is declared on the route (`access`); ownership checks live in use cases.
+6. When a projection needs a domain rule, load the data and apply the rule in memory rather than re-writing it in a query.
 
-### 3.3 Infrastructure (`NSBM.ICU.Infrastructure`)
+### 3.3 Infrastructure (`server/src/infrastructure`)
 
 ```
-Persistence/
-  ApplicationDbContext.cs                    conventions: all DateTimes stored/read as UTC
-  Configurations/<Entity>Configuration.cs    one IEntityTypeConfiguration per entity; each declares its
-                                             plural table name with ToTable("<Plural>") and every string length
-  Interceptors/AuditableEntityInterceptor.cs fills CreatedAt/By, UpdatedAt/By
-  Migrations/
-  Seed/                                      DatabaseSeeder (migrate + seed) + one seeder per area
-  Seed/Data/                                 seed content as pure data (no logic)
-Identity/        ApplicationUser, TokenService, IdentityService, JwtOptions, DemoOptions, DemoAccounts
-Services/        DateTimeService and other technical services
-DependencyInjection.cs
+persistence/     Prisma client (UTC everywhere), request-scoped transactions
+seed/            databaseSeeder (seed on start-up) + one seeder per area; seed/data/*.json is pure data
+identity/        password hashing, JWT token service
+email/           templates, senders (Off / File / Smtp), background dispatcher
+ai/              Claude interviewer (Anthropic SDK), prompts and the strict feedback schema
+reports/         Excel writer (exceljs)
+services/        system clock, demo data reset
 ```
 
-### 3.4 API (`NSBM.ICU.API`)
+### 3.4 API (`server/src/api`)
 
 ```
-Controllers/ApiControllerBase.cs   [ApiController], route api/v1/[controller], exposes Mediator
-Controllers/<Feature>Controller.cs one controller per feature, each with [Route(ApiRoutes.V1 + "/...")]
-Controllers/Requests/              request bodies shared by several controllers (e.g. ReviewRequest)
-                                   student-scoped resources live under /me/... (e.g. /me/roadmap)
-Middleware/ExceptionHandlingMiddleware.cs  → RFC 7807 ProblemDetails
-Extensions/PresentationServiceExtensions.cs  JWT, CORS, Swagger, controllers
-Services/CurrentUser.cs            ICurrentUser from HttpContext claims
-Program.cs                         composition root only
+app.ts           Fastify: helmet headers, CORS, rate limits, JSON parsing, error → problem, health checks
+composition.ts   the services wired at start-up
+http/            authentication, request binding (JsonReader, QueryReader), endpoint(), problem responses
+routes/<feature>.ts  one file per feature; routes/index.ts registers them all under /api/v1
 ```
 
-Error contract (all errors):
+Error contract (all errors, RFC 7807):
 
 ```json
 { "status": 400, "title": "Validation failed", "detail": "...", "errors": { "Email": ["..."] } }
@@ -247,7 +232,7 @@ Logo files live in `web/public/brand/`.
 | 16 | User management: admin creates and edits accounts for every role (account + role profile saved in one transaction), deactivates/reactivates (open sessions stop at once via a token check; never yourself or the last admin), resets passwords, imports a cohort from CSV with a per-row report; everyone can change their own password; demo reset restores exactly the seeded accounts — **done** |
 | 17 | Reports & exports: hall timetable (admin, registrar), event attendance and internship applications (admin), student participation as counts, never a ranking (admin, lecturers). Each report is one `ReportTable` served as JSON for preview and printing (save as PDF from the print dialog) or as a typed, filterable Excel file (`IReportFileWriter`, ClosedXML) — **done** |
 | 18 | Audit log: `IAuditTrail` records approvals, account changes, password resets (never the password), hall allocations, announcements, calendar changes, partner application decisions, certificates and demo resets in the same save as the change; append-only (no edit/delete endpoint, kept through demo resets); admin page with area, search (incl. account e-mail), date filters, paging and Excel export — **done** |
-| 19 | Deployment readiness: no secrets in committed settings (environment / user-secrets), the API refuses unsafe settings at start-up, real deployments seed no demo data and get their first admin from Bootstrap settings, UTC timestamps sent with `Z`, forwarded-headers support for the rate limiter, `/health/live` and `/health/ready`, security headers and HSTS, demo UI compiled out of production builds, Dockerfiles + docker-compose (SQL Server, API, nginx web) and [DEPLOYMENT.md](DEPLOYMENT.md) — **done** |
+| 19 | Deployment readiness: no secrets in committed settings (environment / user-secrets), the API refuses unsafe settings at start-up, real deployments seed no demo data and get their first admin from Bootstrap settings, UTC timestamps sent with `Z`, forwarded-headers support for the rate limiter, `/health/live` and `/health/ready`, security headers and HSTS, demo UI compiled out of production builds, Dockerfiles + docker-compose (PostgreSQL, API, nginx web) and [DEPLOYMENT.md](DEPLOYMENT.md) — **done** |
 | 20 | E-mail notifications: a background `EmailDispatcher` treats the notifications table as an outbox (only committed notifications are e-mailed, one batched e-mail per person per cycle, failed sends retried), weekly digest on Monday mornings (Asia/Colombo), welcome e-mail for new accounts (never the password), security alerts always sent, calendar broadcasts kept in-app, per-person opt-out on a new My settings page, admin test e-mail. Senders: SMTP (MailKit), File (.eml inbox under `App_Data/mail` in development) or Off — **done** |
 | 21 | Forgot-password self-service: e-mailed single-use links (1 hour, invalidated by any password change), identical answer and timing whether or not the address has an account (links queued and sent in the background), token never stored or logged, rate-limited endpoints, security alert and audit entry after a reset, Forgot/Reset password pages; demo reset restores the demo passwords — **done** |
 | 22 | Analytics dashboard (admin, lecturers): weekly students practising and practice by kind, internship pipeline by company, event attendance, hall use for the next four weeks, roadmap progress by career path. Aggregates only; rates over fewer than 3 people are withheld (`PrivacyRules.MinGroupSize`). Hand-built SVG/HTML charts on validated colour tokens (`--viz-*`, separate light and dark steps), hover values, a table view on every chart — **done** |
@@ -264,33 +249,33 @@ Logo files live in `web/public/brand/`.
 ## 8. Running locally
 
 ```
-start.bat                      # installs web deps (first run), starts API + web, opens the browser
+start.bat                      # installs dependencies (first run), starts the dev database, API and web
 ```
 
-Manual:
+Manual (Node.js 22+):
 
 ```
-dotnet run --project src/NSBM.ICU.API --launch-profile http     # API :5300, migrates + seeds
-npm run dev --prefix web                                         # Web :5301
+npm install --prefix server
+npm run db:dev --prefix server        # local PostgreSQL on :5433 (keeps running)
+npm run dev --prefix server           # API :5300, applies migrations + seeds demo data
+npm run dev --prefix web              # Web :5301
 ```
 
-Settings: `appsettings.json` holds safe defaults only (no secrets, demo off). `appsettings.Development.json` holds
-local development values, with a Windows-authentication connection string to `.\SQLEXPRESS`. If your SQL Server
-uses a SQL login instead, keep that connection string out of the repository with user-secrets:
+Settings come from environment variables (see `server/src/config/settings.ts`); in development a `server/.env`
+file is read. A minimal one:
 
 ```
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "<connection string>" --project src/NSBM.ICU.API
+NODE_ENV=development
+DATABASE_URL=postgresql://icu:icu-local-dev@localhost:5433/nsbm_icu?schema=public
 ```
 
-In development, e-mails are written as `.eml` files to `src/NSBM.ICU.API/App_Data/mail` (open them in Outlook or any mail app); nothing is sent.
+In development, e-mails are written as `.eml` files to `server/App_Data/mail` (open them in any mail app); nothing is sent.
+Deploying to a server: see [DEPLOYMENT.md](DEPLOYMENT.md).
 
-Always start the API with the `http` launch profile (as above). `dotnet run --environment ...` does not set the
-ASP.NET environment on the .NET 10 SDK. Deploying to a server: see [DEPLOYMENT.md](DEPLOYMENT.md).
-
-New migration:
+New migration (after editing `server/prisma/schema.prisma`):
 
 ```
-dotnet ef migrations add <Name> --project src/NSBM.ICU.Infrastructure --startup-project src/NSBM.ICU.API --output-dir Persistence/Migrations
+npm run prisma:migrate:dev --prefix server -- --name <Name>
 ```
 
 Regression check (API running, demo mode on). Resets demo data, walks every portal's journeys and
@@ -300,10 +285,10 @@ role permissions, resets again, and exits non-zero on any failure:
 python tests/api/regression_test.py
 ```
 
-Unit tests (domain rules, AI interview flow with a fake AI, prompt/schema builder):
+Unit tests (domain rules, AI interview flow with a fake AI, prompt/schema builder, reports, CSV import …):
 
 ```
-dotnet test tests/NSBM.ICU.UnitTests
+npm test --prefix server
 ```
 
 Browser end-to-end tests (Playwright, runs in the installed Microsoft Edge; starts the API and web servers if
@@ -315,18 +300,13 @@ npm run test:e2e:report --prefix web   # open the HTML report (traces and screen
 ```
 
 AI interviewer (optional). Without a key the page says it is not set up and points to the standard practice.
-The key is never stored in source control:
-
-```
-dotnet user-secrets set "Anthropic:ApiKey" "<key>" --project src/NSBM.ICU.API
-```
-
-(or set the `ANTHROPIC_API_KEY` environment variable). `Anthropic:Model` defaults to `claude-opus-5-5`.
+The key is never stored in source control: set the `ANTHROPIC_API_KEY` environment variable (or put it in
+`server/.env`, which is git-ignored). `Anthropic__Model` defaults to `claude-opus-5-5`.
 Only the student's typed answers are sent; camera coaching runs entirely in the browser. Its MediaPipe runtime is
 copied into `web/public/mediapipe/` on `npm install`; the face model is loaded from Google's published URL unless
 `VITE_FACE_MODEL_URL` points to a self-hosted copy.
 
-Demo accounts (fictional, seeded by `PeopleSeeder` from `DemoAccounts`):
+Demo accounts (fictional, seeded by `seed/peopleSeeder.ts`):
 
 | Role     | Email               | Password     |
 |----------|---------------------|--------------|
@@ -337,5 +317,5 @@ Demo accounts (fictional, seeded by `PeopleSeeder` from `DemoAccounts`):
 | Registrar | registrar@nsbm.demo (Assistant Registrar) | Registrar@123 |
 | Industry | partner2@nsbm.demo (Serendib Software Labs), partner3@nsbm.demo (Ceylon QualityFirst) | Industry@123 |
 
-Demo sign-in (`POST /api/v1/auth/demo-login`) is controlled by `Demo:Enabled` in `appsettings.json`;
+Demo sign-in (`POST /api/v1/auth/demo-login`) is controlled by `Demo__Enabled` (on by default only when `NODE_ENV=development`);
 the web shows demo controls when `VITE_DEMO_MODE=true` in `web/.env`.

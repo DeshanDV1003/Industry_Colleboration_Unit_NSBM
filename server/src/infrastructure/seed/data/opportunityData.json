@@ -1,0 +1,212 @@
+{
+  "vacancies": [
+    {
+      "key": "se-intern",
+      "company": "Serendib Software Labs",
+      "authorEmail": "partner2@nsbm.demo",
+      "careerPathSlug": "software-engineering",
+      "title": "Associate Software Engineer Intern",
+      "description": "Join a product squad building our order-management platform. You will fix bugs, build small features with a mentor, write tests and take part in sprint ceremonies.",
+      "workMode": "Hybrid",
+      "location": "Colombo 07",
+      "durationMonths": 6,
+      "closesInDays": 45,
+      "required": [
+        "Object-oriented design",
+        "Git & version control",
+        "SQL",
+        "REST APIs"
+      ],
+      "preferred": [
+        "JavaScript",
+        "C#",
+        "Unit testing"
+      ],
+      "approved": true
+    },
+    {
+      "key": "frontend-intern",
+      "company": "Serendib Software Labs",
+      "authorEmail": "partner2@nsbm.demo",
+      "careerPathSlug": "software-engineering",
+      "title": "Frontend Developer Intern",
+      "description": "Help our web team build accessible customer-facing screens. You will turn designs into components, connect them to APIs and improve test coverage.",
+      "workMode": "Remote",
+      "location": "Remote (Sri Lanka)",
+      "durationMonths": 6,
+      "closesInDays": 30,
+      "required": [
+        "JavaScript",
+        "Git & version control",
+        "REST APIs"
+      ],
+      "preferred": [
+        "Unit testing",
+        "Communication"
+      ],
+      "approved": true
+    },
+    {
+      "key": "qa-intern",
+      "company": "Ceylon QualityFirst",
+      "authorEmail": "partner3@nsbm.demo",
+      "careerPathSlug": "quality-assurance",
+      "title": "QA Engineer Intern",
+      "description": "Work with our testing team on client projects: design test cases, run regression cycles, report defects clearly and learn how we plan releases.",
+      "workMode": "OnSite",
+      "location": "Kandy",
+      "durationMonths": 6,
+      "closesInDays": 40,
+      "required": [
+        "Test case design",
+        "Bug reporting",
+        "SQL"
+      ],
+      "preferred": [
+        "Test automation",
+        "API testing",
+        "Agile & Scrum"
+      ],
+      "approved": true
+    },
+    {
+      "key": "devops-intern",
+      "company": "Lanka CloudWorks (Pvt) Ltd",
+      "authorEmail": "partner@nsbm.demo",
+      "careerPathSlug": "devops",
+      "title": "DevOps Intern",
+      "description": "Support our platform team: maintain CI/CD pipelines, containerise services and help monitor client environments.",
+      "workMode": "Hybrid",
+      "location": "Colombo 03",
+      "durationMonths": 6,
+      "closesInDays": 50,
+      "required": [
+        "Linux & shell",
+        "Git & version control",
+        "Docker",
+        "CI/CD pipelines"
+      ],
+      "preferred": [
+        "Python",
+        "Infrastructure as code",
+        "Monitoring & logging"
+      ],
+      "approved": true
+    },
+    {
+      "key": "cloud-intern",
+      "company": "Lanka CloudWorks (Pvt) Ltd",
+      "authorEmail": "partner@nsbm.demo",
+      "careerPathSlug": "cloud-engineering",
+      "title": "Cloud Support Intern",
+      "description": "Help customers run workloads on AWS and Azure: provision resources, troubleshoot networking and access issues, and document fixes.",
+      "workMode": "Hybrid",
+      "location": "Colombo 03",
+      "durationMonths": 6,
+      "closesInDays": 35,
+      "required": [
+        "Cloud fundamentals",
+        "Networking basics",
+        "Linux & shell"
+      ],
+      "preferred": [
+        "Cloud security & IAM",
+        "Docker",
+        "Communication"
+      ],
+      "approved": true
+    },
+    {
+      "key": "automation-intern",
+      "company": "Ceylon QualityFirst",
+      "authorEmail": "partner3@nsbm.demo",
+      "careerPathSlug": "quality-assurance",
+      "title": "Test Automation Intern",
+      "description": "Build and maintain automated UI and API test suites that run in our clients' pipelines.",
+      "workMode": "Remote",
+      "location": "Remote (Sri Lanka)",
+      "durationMonths": 6,
+      "closesInDays": 60,
+      "required": [
+        "Test automation",
+        "JavaScript",
+        "Git & version control"
+      ],
+      "preferred": [
+        "API testing",
+        "CI/CD pipelines"
+      ],
+      "approved": false
+    }
+  ],
+  "cohort": [
+    {
+      "studentNo": "DEMO-002",
+      "careerPathSlug": "software-engineering",
+      "skills": [
+        "JavaScript",
+        "Git & version control",
+        "SQL",
+        "REST APIs",
+        "Object-oriented design"
+      ],
+      "sharesProfile": true,
+      "application": {
+        "vacancyKey": "se-intern",
+        "status": "Shortlisted",
+        "coverNote": "I enjoy building backend features and have used SQL and REST APIs in two university projects."
+      }
+    },
+    {
+      "studentNo": "DEMO-003",
+      "careerPathSlug": "quality-assurance",
+      "skills": [
+        "Test case design",
+        "Bug reporting",
+        "SQL"
+      ],
+      "sharesProfile": false,
+      "application": {
+        "vacancyKey": "qa-intern",
+        "status": "UnderReview",
+        "coverNote": "I like finding edge cases and writing clear bug reports. I want to learn how QA works on client projects."
+      }
+    },
+    {
+      "studentNo": "DEMO-004",
+      "careerPathSlug": "cloud-engineering",
+      "skills": [
+        "Linux & shell",
+        "Networking basics",
+        "Cloud fundamentals",
+        "Docker"
+      ],
+      "sharesProfile": true,
+      "application": {
+        "vacancyKey": "cloud-intern",
+        "status": "InterviewInvited",
+        "coverNote": "I set up a small web app on a cloud free tier and want to grow into cloud support."
+      }
+    },
+    {
+      "studentNo": "DEMO-005",
+      "careerPathSlug": "devops",
+      "skills": [
+        "Linux & shell",
+        "Git & version control",
+        "Docker",
+        "CI/CD pipelines",
+        "Python"
+      ],
+      "sharesProfile": true,
+      "application": {
+        "vacancyKey": "devops-intern",
+        "status": "Submitted",
+        "coverNote": "I automate my own projects with GitHub Actions and Docker and would love to do this for real systems."
+      }
+    }
+  ],
+  "serendib": "Serendib Software Labs",
+  "qualityFirst": "Ceylon QualityFirst",
+  "cloudWorks": "Lanka CloudWorks (Pvt) Ltd"
+}

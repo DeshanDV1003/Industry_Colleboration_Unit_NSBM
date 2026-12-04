@@ -28,8 +28,8 @@ export default defineConfig({
   // Reuses the dev servers when they are already running; otherwise starts them.
   webServer: [
     {
-      // The "http" launch profile sets the Development environment and port 5300.
-      command: 'dotnet run --project ../src/NSBM.ICU.API --launch-profile http',
+      // The Node API in the Development environment on port 5300 (it applies migrations and seeds demo data).
+      command: 'npm --prefix ../server run dev',
       url: `${API_URL}/showcase`,
       reuseExistingServer: true,
       timeout: 180_000,

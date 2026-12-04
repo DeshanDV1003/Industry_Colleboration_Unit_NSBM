@@ -1,0 +1,94 @@
+{
+  "workItems": [
+    {
+      "key": "SE-101",
+      "careerPathSlug": "software-engineering",
+      "title": "Add order status endpoint",
+      "description": "Expose GET /orders/{id}/status returning the current delivery stage.",
+      "points": 3,
+      "teammate": "Ishan (SE)",
+      "teammateStatus": "InProgress"
+    },
+    {
+      "key": "SE-102",
+      "careerPathSlug": "software-engineering",
+      "title": "Fix rounding in invoice totals",
+      "description": "Totals with discounts are off by one cent. Add a unit test that reproduces it.",
+      "points": 2,
+      "teammate": "Ishan (SE)",
+      "teammateStatus": "ToDo"
+    },
+    {
+      "key": "SE-103",
+      "careerPathSlug": "software-engineering",
+      "title": "Show tracking timeline in the web app",
+      "description": "Render the status history from the new endpoint as a timeline.",
+      "points": 5,
+      "teammate": "Malsha (SE)",
+      "teammateStatus": "ToDo"
+    },
+    {
+      "key": "QA-201",
+      "careerPathSlug": "quality-assurance",
+      "title": "Write test cases for order tracking",
+      "description": "Cover each status transition, invalid IDs and permission checks.",
+      "points": 3,
+      "teammate": "Dineth (QA)",
+      "teammateStatus": "InProgress"
+    },
+    {
+      "key": "QA-202",
+      "careerPathSlug": "quality-assurance",
+      "title": "Regression run on checkout",
+      "description": "Run the checkout regression suite and log any defects.",
+      "points": 2,
+      "teammate": "Dineth (QA)",
+      "teammateStatus": "ToDo"
+    },
+    {
+      "key": "QA-203",
+      "careerPathSlug": "quality-assurance",
+      "title": "Automate status API tests",
+      "description": "Add API tests for the status endpoint to the CI suite.",
+      "points": 3,
+      "teammate": "Dineth (QA)",
+      "teammateStatus": "ToDo"
+    },
+    {
+      "key": "DO-301",
+      "careerPathSlug": "devops",
+      "title": "Add status service to the pipeline",
+      "description": "Build, test and deploy the new service on every merge to main.",
+      "points": 3,
+      "teammate": "Sachini (DevOps)",
+      "teammateStatus": "InReview"
+    },
+    {
+      "key": "DO-302",
+      "careerPathSlug": "devops",
+      "title": "Dashboard for order-service latency",
+      "description": "Create a dashboard and an alert for p95 latency above 500 ms.",
+      "points": 2,
+      "teammate": "Sachini (DevOps)",
+      "teammateStatus": "ToDo"
+    },
+    {
+      "key": "CL-401",
+      "careerPathSlug": "cloud-engineering",
+      "title": "Private subnet for the orders database",
+      "description": "Move the database to a private subnet and update security groups.",
+      "points": 3,
+      "teammate": "Ruwan (Cloud)",
+      "teammateStatus": "Done"
+    },
+    {
+      "key": "CL-402",
+      "careerPathSlug": "cloud-engineering",
+      "title": "Least-privilege role for the status service",
+      "description": "Create a role that can only read the orders table and write logs.",
+      "points": 2,
+      "teammate": "Ruwan (Cloud)",
+      "teammateStatus": "ToDo"
+    }
+  ]
+}

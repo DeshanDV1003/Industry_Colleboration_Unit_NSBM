@@ -1,0 +1,341 @@
+{
+  "tasks": [
+    {
+      "company": "Serendib Software Labs",
+      "authorEmail": "partner2@nsbm.demo",
+      "careerPathSlug": "software-engineering",
+      "title": "Fix the order total discount bug",
+      "summary": "Customers with a discount code are charged the wrong amount. Find and fix the bug in the order total calculation.",
+      "instructions": "Support has escalated a ticket: customers using a 10% discount code are charged far too little, and a 100% code produces a negative total.\r\n\r\nYour job:\r\n1. Read calculateOrderTotal and work out why discounted totals are wrong.\r\n2. Fix it so the discount is applied as a percentage of the subtotal.\r\n3. Round the final total to two decimal places.\r\n4. Keep the function signature unchanged — other modules call it.\r\n\r\nExample: items [{ price: 1200, qty: 2 }, { price: 450, qty: 1 }] with discountPercent 10 should return 2565.00.",
+      "level": "Beginner",
+      "situation": "BugFix",
+      "estimatedMinutes": 30,
+      "starterLanguage": "javascript",
+      "starterCode": "// order-service/pricing.js\r\nfunction calculateOrderTotal(items, discountPercent) {\r\n  let total = 0;\r\n  for (const item of items) {\r\n    total += item.price * item.qty;\r\n  }\r\n  // BUG: customers report wrong totals when a discount is used\r\n  total = total - discountPercent;\r\n  return total;\r\n}\r\n\r\nmodule.exports = { calculateOrderTotal };",
+      "skills": [
+        "JavaScript",
+        "Debugging",
+        "Unit testing"
+      ],
+      "checks": [
+        {
+          "description": "Treats the discount as a percentage",
+          "pattern": "/\\s*100",
+          "shouldMatch": true,
+          "hint": "A 10% discount means multiplying by 10 / 100, not subtracting 10."
+        },
+        {
+          "description": "No longer subtracts the raw discount value",
+          "pattern": "total\\s*-\\s*discountPercent\\b",
+          "shouldMatch": false,
+          "hint": "Subtracting discountPercent directly is the original bug."
+        },
+        {
+          "description": "Rounds the total to two decimal places",
+          "pattern": "toFixed\\(\\s*2\\s*\\)|Math\\.round",
+          "shouldMatch": true,
+          "hint": "Money values should be rounded, e.g. Math.round(total * 100) / 100."
+        }
+      ],
+      "knowledgeQuestions": [
+        "In your own words, what caused the wrong totals?",
+        "Give one test case (inputs and expected output) that proves your fix works.",
+        "What would you look for in a code review to catch similar bugs early?"
+      ],
+      "approved": true
+    },
+    {
+      "company": "Serendib Software Labs",
+      "authorEmail": "partner2@nsbm.demo",
+      "careerPathSlug": "software-engineering",
+      "title": "Validate input on the registration endpoint",
+      "summary": "The sign-up API accepts empty names and invalid emails. Add validation and return proper error responses.",
+      "instructions": "The mobile team reports that users can register with an empty name or an email like \"abc\". Bad data is now in production.\r\n\r\nYour job:\r\n1. Reject an empty or whitespace-only FullName.\r\n2. Reject an Email that is not a valid address.\r\n3. Return 400 Bad Request with a helpful message when validation fails.\r\n4. Keep returning 201 Created for valid requests.",
+      "level": "Intermediate",
+      "situation": "Feature",
+      "estimatedMinutes": 45,
+      "starterLanguage": "csharp",
+      "starterCode": "[ApiController]\r\n[Route(\"api/users\")]\r\npublic class UsersController(IUserService users) : ControllerBase\r\n{\r\n    public record RegisterRequest(string FullName, string Email);\r\n\r\n    [HttpPost]\r\n    public async Task<IActionResult> Register(RegisterRequest request)\r\n    {\r\n        var id = await users.CreateAsync(request.FullName, request.Email);\r\n        return Created($\"/api/users/{id}\", new { id });\r\n    }\r\n}",
+      "skills": [
+        "C#",
+        "REST APIs",
+        "Object-oriented design"
+      ],
+      "checks": [
+        {
+          "description": "Checks the name for empty or whitespace input",
+          "pattern": "IsNullOrWhiteSpace",
+          "shouldMatch": true,
+          "hint": "string.IsNullOrWhiteSpace handles null, empty and spaces in one call."
+        },
+        {
+          "description": "Validates the email address",
+          "pattern": "MailAddress|EmailAddress|@",
+          "shouldMatch": true,
+          "hint": "Use System.Net.Mail.MailAddress, an [EmailAddress] attribute or a validator."
+        },
+        {
+          "description": "Returns 400 Bad Request for invalid input",
+          "pattern": "BadRequest|ValidationProblem",
+          "shouldMatch": true,
+          "hint": "Clients rely on a 400 status to show validation messages."
+        }
+      ],
+      "knowledgeQuestions": [
+        "Why is it better to validate on the server even if the mobile app also validates?",
+        "Which status code did you return for invalid input, and why?"
+      ],
+      "approved": true
+    },
+    {
+      "company": "Ceylon QualityFirst",
+      "authorEmail": "partner3@nsbm.demo",
+      "careerPathSlug": "quality-assurance",
+      "title": "Design test cases for the login form",
+      "summary": "Write a focused set of test cases for a login form that locks accounts after five failed attempts.",
+      "instructions": "Our client's login form has these rules:\r\n- Email and password are required.\r\n- Passwords are 8–64 characters.\r\n- After 5 failed attempts the account is locked for 15 minutes.\r\n\r\nWrite at least six test cases in the template. Each needs an ID, steps, test data and an expected result.\r\nCover positive, negative and boundary cases, and the lockout rule.",
+      "level": "Beginner",
+      "situation": "Testing",
+      "estimatedMinutes": 40,
+      "starterLanguage": "text",
+      "starterCode": "TC-01\r\nTitle:\r\nSteps:\r\nTest data:\r\nExpected result:\r\n\r\nTC-02\r\nTitle:\r\nSteps:\r\nTest data:\r\nExpected result:",
+      "skills": [
+        "Test case design",
+        "Bug reporting"
+      ],
+      "checks": [
+        {
+          "description": "Includes boundary value cases for password length",
+          "pattern": "(?i)\\b(7|8|64|65)\\b.*(char|length)|boundary",
+          "shouldMatch": true,
+          "hint": "Test just below, at and just above each limit (7, 8, 64, 65)."
+        },
+        {
+          "description": "Covers the account lockout rule",
+          "pattern": "(?i)lock",
+          "shouldMatch": true,
+          "hint": "What happens on the 5th failed attempt? And after 15 minutes?"
+        },
+        {
+          "description": "Covers empty required fields",
+          "pattern": "(?i)empty|blank|required",
+          "shouldMatch": true,
+          "hint": "Leave each required field empty in turn."
+        },
+        {
+          "description": "Every case states an expected result",
+          "pattern": "(?im)^[ \\t]*expected result:[ \\t]*$",
+          "shouldMatch": false,
+          "hint": "A test case without an expected result cannot pass or fail."
+        }
+      ],
+      "knowledgeQuestions": [
+        "Which test case do you think is most likely to find a defect, and why?",
+        "Explain how you chose the boundary values for the password length."
+      ],
+      "approved": true
+    },
+    {
+      "company": "Ceylon QualityFirst",
+      "authorEmail": "partner3@nsbm.demo",
+      "careerPathSlug": "quality-assurance",
+      "title": "Automate the checkout smoke test",
+      "summary": "Turn a manual checkout smoke test into a reliable Playwright test.",
+      "instructions": "Every release, a tester manually checks that a customer can add an item to the cart and reach the payment page. Automate it.\r\n\r\nYour job:\r\n1. Open the shop home page.\r\n2. Add the first product to the cart.\r\n3. Go to checkout and assert that the \"Payment details\" heading is visible.\r\n4. Avoid fixed sleeps — rely on Playwright's auto-waiting and assertions.",
+      "level": "Intermediate",
+      "situation": "Testing",
+      "estimatedMinutes": 45,
+      "starterLanguage": "javascript",
+      "starterCode": "// tests/checkout.spec.js\r\nconst { test, expect } = require('@playwright/test');\r\n\r\ntest('customer can reach the payment page', async ({ page }) => {\r\n  // TODO: implement the smoke test\r\n});",
+      "skills": [
+        "Test automation",
+        "JavaScript"
+      ],
+      "checks": [
+        {
+          "description": "Navigates to the shop",
+          "pattern": "page\\.goto\\(",
+          "shouldMatch": true,
+          "hint": "Start with await page.goto('https://shop.example.test')."
+        },
+        {
+          "description": "Asserts the expected outcome",
+          "pattern": "expect\\(",
+          "shouldMatch": true,
+          "hint": "A test without an assertion only proves the page did not crash."
+        },
+        {
+          "description": "Avoids fixed sleeps",
+          "pattern": "waitForTimeout",
+          "shouldMatch": false,
+          "hint": "Fixed waits make tests slow and flaky — use expect(...).toBeVisible()."
+        }
+      ],
+      "knowledgeQuestions": [
+        "Why are fixed sleeps a problem in UI automation?",
+        "Which selector strategy did you use, and why is it robust to UI changes?"
+      ],
+      "approved": true
+    },
+    {
+      "company": "Lanka CloudWorks (Pvt) Ltd",
+      "authorEmail": "partner@nsbm.demo",
+      "careerPathSlug": "devops",
+      "title": "Containerise the Node.js API",
+      "summary": "Write a production-ready Dockerfile for a small Express API.",
+      "instructions": "A client wants their Express API (listening on port 3000) to run in containers.\r\n\r\nYour job — write a Dockerfile that:\r\n1. Uses an official Node.js LTS base image.\r\n2. Installs dependencies reproducibly with npm ci.\r\n3. Exposes port 3000.\r\n4. Does not run the app as root.\r\n5. Starts the app with node server.js.",
+      "level": "Beginner",
+      "situation": "Deployment",
+      "estimatedMinutes": 30,
+      "starterLanguage": "dockerfile",
+      "starterCode": "# Dockerfile\r\n# TODO: build a production image for the API",
+      "skills": [
+        "Docker",
+        "Linux & shell"
+      ],
+      "checks": [
+        {
+          "description": "Uses an official Node.js base image",
+          "pattern": "(?im)^\\s*FROM\\s+node:",
+          "shouldMatch": true,
+          "hint": "For example FROM node:20-alpine."
+        },
+        {
+          "description": "Installs dependencies with npm ci",
+          "pattern": "npm\\s+ci",
+          "shouldMatch": true,
+          "hint": "npm ci installs exactly what package-lock.json specifies."
+        },
+        {
+          "description": "Exposes port 3000",
+          "pattern": "(?im)^\\s*EXPOSE\\s+3000",
+          "shouldMatch": true,
+          "hint": "EXPOSE documents the port the container listens on."
+        },
+        {
+          "description": "Runs as a non-root user",
+          "pattern": "(?im)^\\s*USER\\s+(?!root\\b)\\w+",
+          "shouldMatch": true,
+          "hint": "The official image ships a 'node' user — switch to it with USER node."
+        }
+      ],
+      "knowledgeQuestions": [
+        "Why is npm ci preferred over npm install in a Dockerfile?",
+        "What risk does running a container as root create?"
+      ],
+      "approved": true
+    },
+    {
+      "company": "Lanka CloudWorks (Pvt) Ltd",
+      "authorEmail": "partner@nsbm.demo",
+      "careerPathSlug": "cloud-engineering",
+      "title": "Lock down a public storage bucket",
+      "summary": "A storage bucket policy exposes customer files to the internet. Fix the policy.",
+      "instructions": "A security scan flagged that the \"invoices\" bucket is readable by anyone. Only the billing application's role should read it, and only over HTTPS.\r\n\r\nYour job — rewrite the policy so that:\r\n1. It no longer grants access to every principal (\"*\").\r\n2. Only the role arn:aws:iam::111122223333:role/billing-app can read objects.\r\n3. Requests that do not use HTTPS are denied (aws:SecureTransport).",
+      "level": "Intermediate",
+      "situation": "Troubleshooting",
+      "estimatedMinutes": 35,
+      "starterLanguage": "json",
+      "starterCode": "{\r\n  \"Version\": \"2012-10-17\",\r\n  \"Statement\": [\r\n    {\r\n      \"Effect\": \"Allow\",\r\n      \"Principal\": \"*\",\r\n      \"Action\": \"s3:GetObject\",\r\n      \"Resource\": \"arn:aws:s3:::invoices/*\"\r\n    }\r\n  ]\r\n}",
+      "skills": [
+        "Cloud security & IAM",
+        "Cloud fundamentals"
+      ],
+      "checks": [
+        {
+          "description": "No longer allows every principal",
+          "pattern": "\"Principal\"\\s*:\\s*\"\\*\"",
+          "shouldMatch": false,
+          "hint": "\"Principal\": \"*\" means anyone on the internet."
+        },
+        {
+          "description": "Grants access to the billing role",
+          "pattern": "role/billing-app",
+          "shouldMatch": true,
+          "hint": "Reference the role ARN in the Principal block."
+        },
+        {
+          "description": "Denies requests without HTTPS",
+          "pattern": "aws:SecureTransport",
+          "shouldMatch": true,
+          "hint": "Add a Deny statement with a Bool condition on aws:SecureTransport = false."
+        }
+      ],
+      "knowledgeQuestions": [
+        "Explain the principle of least privilege using this policy as the example.",
+        "Why deny insecure transport explicitly instead of relying on clients to use HTTPS?"
+      ],
+      "approved": true
+    },
+    {
+      "company": "Lanka CloudWorks (Pvt) Ltd",
+      "authorEmail": "partner@nsbm.demo",
+      "careerPathSlug": "devops",
+      "title": "Add a test stage to the CI pipeline",
+      "summary": "The pipeline deploys without running tests. Add a test job that must pass before deployment.",
+      "instructions": "The current GitHub Actions workflow builds and deploys on every push to main — but never runs the tests.\r\n\r\nYour job:\r\n1. Add a \"test\" job that installs dependencies and runs npm test.\r\n2. Make the deploy job depend on the test job so a failing test blocks deployment.",
+      "level": "Intermediate",
+      "situation": "Deployment",
+      "estimatedMinutes": 30,
+      "starterLanguage": "yaml",
+      "starterCode": "name: ci\r\non:\r\n  push:\r\n    branches: [main]\r\njobs:\r\n  deploy:\r\n    runs-on: ubuntu-latest\r\n    steps:\r\n      - uses: actions/checkout@v4\r\n      - run: npm ci\r\n      - run: ./scripts/deploy.sh",
+      "skills": [
+        "CI/CD pipelines",
+        "Git & version control"
+      ],
+      "checks": [
+        {
+          "description": "Runs the test suite",
+          "pattern": "npm\\s+(run\\s+)?test",
+          "shouldMatch": true,
+          "hint": "Add a step that runs npm test."
+        },
+        {
+          "description": "Deployment depends on the tests",
+          "pattern": "needs:\\s*\\[?\\s*test",
+          "shouldMatch": true,
+          "hint": "Use needs: test on the deploy job."
+        }
+      ],
+      "knowledgeQuestions": [
+        "Why should deployment depend on the test job instead of running in parallel?"
+      ],
+      "approved": false
+    },
+    {
+      "company": "Serendib Software Labs",
+      "authorEmail": "partner2@nsbm.demo",
+      "careerPathSlug": "software-engineering",
+      "title": "Remove SQL injection from the product search",
+      "summary": "A code review found string-built SQL in the product search. Rewrite it with parameters.",
+      "instructions": "The product search builds its SQL by concatenating user input, which allows SQL injection.\r\n\r\nYour job:\r\n1. Rewrite the query to use a parameter for the search term.\r\n2. Keep the LIKE search behaviour (matches anywhere in the name).",
+      "level": "Intermediate",
+      "situation": "CodeReview",
+      "estimatedMinutes": 25,
+      "starterLanguage": "csharp",
+      "starterCode": "public async Task<List<Product>> SearchAsync(string term)\r\n{\r\n    var sql = \"SELECT Id, Name, Price FROM Products WHERE Name LIKE '%\" + term + \"%'\";\r\n    using var command = new SqlCommand(sql, _connection);\r\n    return await ReadProductsAsync(command);\r\n}",
+      "skills": [
+        "SQL",
+        "C#"
+      ],
+      "checks": [
+        {
+          "description": "Uses a query parameter",
+          "pattern": "@\\w+",
+          "shouldMatch": true,
+          "hint": "Write WHERE Name LIKE @term and add the parameter to the command."
+        },
+        {
+          "description": "No longer concatenates the search term into SQL",
+          "pattern": "\"\\s*\\+\\s*term\\s*\\+\\s*\"",
+          "shouldMatch": false,
+          "hint": "Concatenating user input into SQL is what enables injection."
+        }
+      ],
+      "knowledgeQuestions": [
+        "Describe an input an attacker could use against the original query and what it would do."
+      ],
+      "approved": false
+    }
+  ]
+}

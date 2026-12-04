@@ -1,29 +1,25 @@
-# NSBM ICU API — build from the repository root:
+# NSBM ICU API (Node.js) — build from the repository root:
 #   docker build -f deploy/api/Dockerfile -t nsbm-icu-api .
 
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
-WORKDIR /src
+FROM node:22-alpine AS build
+WORKDIR /server
+# Install first, so the package layer is cached until the lock file changes.
+COPY server/package.json server/package-lock.json ./
+COPY server/prisma ./prisma
+RUN npm ci --no-audit --no-fund
+COPY server/tsconfig.json server/tsconfig.build.json ./
+COPY server/src ./src
+RUN npx prisma generate && npm run build && npm prune --omit=dev
 
-# Restore first, so the package layer is cached until a project file changes.
-COPY Directory.Build.props NSBM.ICU.slnx ./
-COPY src/NSBM.ICU.Domain/NSBM.ICU.Domain.csproj src/NSBM.ICU.Domain/
-COPY src/NSBM.ICU.Application/NSBM.ICU.Application.csproj src/NSBM.ICU.Application/
-COPY src/NSBM.ICU.Infrastructure/NSBM.ICU.Infrastructure.csproj src/NSBM.ICU.Infrastructure/
-COPY src/NSBM.ICU.API/NSBM.ICU.API.csproj src/NSBM.ICU.API/
-RUN dotnet restore src/NSBM.ICU.API/NSBM.ICU.API.csproj
-
-COPY src/ src/
-RUN dotnet publish src/NSBM.ICU.API/NSBM.ICU.API.csproj -c Release -o /app --no-restore
-
-FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
+FROM node:22-alpine AS runtime
 WORKDIR /app
-COPY --from=build /app .
-
-# Runs as the image's unprivileged "app" user on port 8080. TLS is terminated by the proxy in front.
-ENV ASPNETCORE_URLS=http://+:8080 \
-    ASPNETCORE_ENVIRONMENT=Production \
-    DOTNET_RUNNING_IN_CONTAINER=true
-USER $APP_UID
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=8080
+COPY --from=build --chown=node:node /server/node_modules ./node_modules
+COPY --from=build --chown=node:node /server/dist ./dist
+COPY --from=build --chown=node:node /server/prisma ./prisma
+COPY --from=build --chown=node:node /server/package.json ./
+# Runs unprivileged on port 8080; TLS is terminated by the proxy in front. Migrations apply on start-up.
+USER node
 EXPOSE 8080
-
-ENTRYPOINT ["dotnet", "NSBM.ICU.API.dll"]
+HEALTHCHECK --interval=30s --timeout=5s CMD wget -qO- http://127.0.0.1:8080/health/live || exit 1
+CMD ["node", "dist/main.js"]

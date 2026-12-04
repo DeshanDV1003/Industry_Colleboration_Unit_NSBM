@@ -1,0 +1,700 @@
+{
+  "skills": [
+    {
+      "name": "Object-oriented design",
+      "category": "Programming",
+      "description": "Classes, interfaces, encapsulation and SOLID principles."
+    },
+    {
+      "name": "Data structures & algorithms",
+      "category": "Programming",
+      "description": "Lists, maps, trees, searching, sorting and complexity."
+    },
+    {
+      "name": "Git & version control",
+      "category": "Programming",
+      "description": "Branching, commits, pull requests and resolving conflicts."
+    },
+    {
+      "name": "SQL",
+      "category": "Programming",
+      "description": "Querying, joining and modelling relational data."
+    },
+    {
+      "name": "REST APIs",
+      "category": "Programming",
+      "description": "Designing and consuming HTTP APIs and JSON."
+    },
+    {
+      "name": "Debugging",
+      "category": "Programming",
+      "description": "Reproducing, isolating and fixing defects with tools and logs."
+    },
+    {
+      "name": "JavaScript",
+      "category": "Programming",
+      "description": "Modern JavaScript and TypeScript for web applications."
+    },
+    {
+      "name": "Java",
+      "category": "Programming",
+      "description": "Core Java and the Spring ecosystem."
+    },
+    {
+      "name": "C#",
+      "category": "Programming",
+      "description": "C# and .NET application development."
+    },
+    {
+      "name": "Python",
+      "category": "Programming",
+      "description": "Python for scripting, automation and services."
+    },
+    {
+      "name": "Unit testing",
+      "category": "Testing",
+      "description": "Writing fast, isolated tests with frameworks like JUnit, xUnit or Jest."
+    },
+    {
+      "name": "Test case design",
+      "category": "Testing",
+      "description": "Equivalence partitioning, boundary values and test scenarios."
+    },
+    {
+      "name": "Bug reporting",
+      "category": "Testing",
+      "description": "Clear, reproducible defect reports with expected and actual results."
+    },
+    {
+      "name": "Test automation",
+      "category": "Testing",
+      "description": "UI and end-to-end automation with Selenium or Playwright."
+    },
+    {
+      "name": "API testing",
+      "category": "Testing",
+      "description": "Testing endpoints with Postman or code, including negative cases."
+    },
+    {
+      "name": "Linux & shell",
+      "category": "Infrastructure",
+      "description": "Command line, permissions, processes and shell scripting."
+    },
+    {
+      "name": "Docker",
+      "category": "Infrastructure",
+      "description": "Building images and running containers."
+    },
+    {
+      "name": "CI/CD pipelines",
+      "category": "Infrastructure",
+      "description": "Automated build, test and deployment pipelines."
+    },
+    {
+      "name": "Infrastructure as code",
+      "category": "Infrastructure",
+      "description": "Provisioning with Terraform, Bicep or CloudFormation."
+    },
+    {
+      "name": "Monitoring & logging",
+      "category": "Infrastructure",
+      "description": "Metrics, logs, alerts and dashboards."
+    },
+    {
+      "name": "Networking basics",
+      "category": "Infrastructure",
+      "description": "IP, DNS, ports, subnets and load balancing."
+    },
+    {
+      "name": "Cloud fundamentals",
+      "category": "Infrastructure",
+      "description": "Core compute, storage and database services on AWS or Azure."
+    },
+    {
+      "name": "Cloud security & IAM",
+      "category": "Infrastructure",
+      "description": "Identities, roles, least privilege and secrets."
+    },
+    {
+      "name": "Kubernetes",
+      "category": "Infrastructure",
+      "description": "Deploying and operating containers on Kubernetes."
+    },
+    {
+      "name": "Agile & Scrum",
+      "category": "Professional",
+      "description": "Sprints, stand-ups, user stories and retrospectives."
+    },
+    {
+      "name": "Communication",
+      "category": "Professional",
+      "description": "Explaining technical work clearly to different audiences."
+    },
+    {
+      "name": "Teamwork",
+      "category": "Professional",
+      "description": "Collaborating, sharing knowledge and resolving conflict."
+    }
+  ],
+  "paths": [
+    {
+      "slug": "software-engineering",
+      "name": "Software Engineering",
+      "tagline": "Design, build and maintain reliable software products.",
+      "description": "Software engineers turn requirements into working, maintainable code. Entry-level engineers fix bugs, build small features, write tests, review code with teammates and learn the team's architecture and delivery practices.",
+      "entryRoles": "Associate Software Engineer;Trainee Software Engineer;Junior Full-Stack Developer",
+      "coreSkills": [
+        "Object-oriented design",
+        "Data structures & algorithms",
+        "Git & version control",
+        "SQL",
+        "REST APIs",
+        "Debugging",
+        "Unit testing"
+      ],
+      "supportingSkills": [
+        "JavaScript",
+        "Java",
+        "C#",
+        "Agile & Scrum",
+        "Communication"
+      ],
+      "roadmap": [
+        {
+          "stage": "Beginner",
+          "title": "Programming foundations",
+          "description": "Write clean code in one main language using variables, control flow, functions and collections.",
+          "outcome": "Solve small problems confidently in code.",
+          "skill": "Data structures & algorithms"
+        },
+        {
+          "stage": "Beginner",
+          "title": "Version control with Git",
+          "description": "Use branches, meaningful commits and pull requests in a shared repository.",
+          "outcome": "Collaborate on a codebase without losing work.",
+          "skill": "Git & version control"
+        },
+        {
+          "stage": "Intermediate",
+          "title": "Object-oriented design",
+          "description": "Model a domain with classes and interfaces and apply SOLID principles.",
+          "outcome": "Structure code so it is easy to change.",
+          "skill": "Object-oriented design"
+        },
+        {
+          "stage": "Intermediate",
+          "title": "Data and APIs",
+          "description": "Design a relational schema, write SQL and expose it through a REST API.",
+          "outcome": "Build a small end-to-end backend feature.",
+          "skill": "REST APIs"
+        },
+        {
+          "stage": "Intermediate",
+          "title": "Testing and debugging",
+          "description": "Write unit tests and use a debugger and logs to find the cause of defects.",
+          "outcome": "Fix bugs with evidence instead of guesswork.",
+          "skill": "Debugging"
+        },
+        {
+          "stage": "Advanced",
+          "title": "Ship a feature in a team",
+          "description": "Take a user story from refinement to a reviewed, tested, deployed change.",
+          "outcome": "Work like an entry-level engineer in a sprint.",
+          "skill": "Agile & Scrum"
+        }
+      ],
+      "baseline": [
+        {
+          "skill": "Object-oriented design",
+          "prompt": "Which principle says a class should have only one reason to change?",
+          "options": [
+            "Open/closed principle",
+            "Single responsibility principle",
+            "Liskov substitution principle",
+            "Dependency inversion principle"
+          ],
+          "correctIndex": 1,
+          "explanation": "Single responsibility keeps each class focused on one job, so changes stay local."
+        },
+        {
+          "skill": "Data structures & algorithms",
+          "prompt": "What is the average time complexity of looking up a key in a hash map?",
+          "options": [
+            "O(1)",
+            "O(log n)",
+            "O(n)",
+            "O(n log n)"
+          ],
+          "correctIndex": 0,
+          "explanation": "Hashing jumps straight to a bucket, so average lookups take constant time."
+        },
+        {
+          "skill": "Git & version control",
+          "prompt": "You want to work on a new feature without affecting the main branch. What do you do first?",
+          "options": [
+            "Commit directly to main",
+            "Create a new branch",
+            "Delete the remote repository",
+            "Run git reset --hard"
+          ],
+          "correctIndex": 1,
+          "explanation": "A feature branch isolates your changes until they are reviewed and merged."
+        },
+        {
+          "skill": "SQL",
+          "prompt": "Which clause filters groups after a GROUP BY?",
+          "options": [
+            "WHERE",
+            "ORDER BY",
+            "HAVING",
+            "LIMIT"
+          ],
+          "correctIndex": 2,
+          "explanation": "WHERE filters rows before grouping; HAVING filters the grouped results."
+        },
+        {
+          "skill": "REST APIs",
+          "prompt": "Which HTTP status code best describes a successful request that created a resource?",
+          "options": [
+            "200 OK",
+            "201 Created",
+            "204 No Content",
+            "400 Bad Request"
+          ],
+          "correctIndex": 1,
+          "explanation": "201 Created tells the client a new resource now exists."
+        },
+        {
+          "skill": "Debugging",
+          "prompt": "An order total is wrong only for orders with discounts. What is the best first step?",
+          "options": [
+            "Rewrite the whole checkout module",
+            "Reproduce it with a failing test case",
+            "Ask users to stop using discounts",
+            "Add more servers"
+          ],
+          "correctIndex": 1,
+          "explanation": "A reliable reproduction narrows the cause and proves the fix later."
+        }
+      ]
+    },
+    {
+      "slug": "quality-assurance",
+      "name": "Quality Assurance",
+      "tagline": "Make sure software works the way users expect.",
+      "description": "QA engineers design tests, find and report defects, and automate checks so teams can release with confidence. Entry-level QA engineers write test cases, run regression tests, log clear bug reports and grow into automation.",
+      "entryRoles": "Associate QA Engineer;Trainee Software Tester;Junior Automation Engineer",
+      "coreSkills": [
+        "Test case design",
+        "Bug reporting",
+        "Test automation",
+        "API testing",
+        "SQL"
+      ],
+      "supportingSkills": [
+        "Agile & Scrum",
+        "Communication",
+        "Git & version control",
+        "JavaScript",
+        "Unit testing"
+      ],
+      "roadmap": [
+        {
+          "stage": "Beginner",
+          "title": "Testing fundamentals",
+          "description": "Learn testing levels and types: functional, regression, smoke and exploratory testing.",
+          "outcome": "Explain what to test and why.",
+          "skill": "Test case design"
+        },
+        {
+          "stage": "Beginner",
+          "title": "Writing test cases",
+          "description": "Apply equivalence partitioning and boundary value analysis to real requirements.",
+          "outcome": "Write test cases that find defects efficiently.",
+          "skill": "Test case design"
+        },
+        {
+          "stage": "Intermediate",
+          "title": "Bug reporting and tracking",
+          "description": "Log reproducible defects with steps, expected and actual results, and evidence.",
+          "outcome": "Report bugs developers can act on quickly.",
+          "skill": "Bug reporting"
+        },
+        {
+          "stage": "Intermediate",
+          "title": "API and data testing",
+          "description": "Test REST endpoints with Postman and verify data with SQL queries.",
+          "outcome": "Test below the user interface.",
+          "skill": "API testing"
+        },
+        {
+          "stage": "Intermediate",
+          "title": "UI test automation",
+          "description": "Automate key user journeys with Playwright or Selenium.",
+          "outcome": "Turn repetitive checks into automated suites.",
+          "skill": "Test automation"
+        },
+        {
+          "stage": "Advanced",
+          "title": "Quality in the delivery pipeline",
+          "description": "Run automated tests in CI and contribute to the team's definition of done.",
+          "outcome": "Help a team release with confidence.",
+          "skill": "Agile & Scrum"
+        }
+      ],
+      "baseline": [
+        {
+          "skill": "Test case design",
+          "prompt": "A field accepts ages 18 to 60. Which set best applies boundary value analysis?",
+          "options": [
+            "20, 30, 40",
+            "17, 18, 60, 61",
+            "0, 100",
+            "25 only"
+          ],
+          "correctIndex": 1,
+          "explanation": "Boundary values test just inside and just outside each limit."
+        },
+        {
+          "skill": "Bug reporting",
+          "prompt": "Which item is essential in a good bug report?",
+          "options": [
+            "The tester's opinion of the developer",
+            "Clear steps to reproduce",
+            "A guess at the fix",
+            "Only a screenshot"
+          ],
+          "correctIndex": 1,
+          "explanation": "Steps to reproduce let anyone see the defect for themselves."
+        },
+        {
+          "skill": "Test automation",
+          "prompt": "Which tests are usually the best first candidates for automation?",
+          "options": [
+            "One-off exploratory sessions",
+            "Stable, repetitive regression checks",
+            "Tests for features still being designed",
+            "Usability opinions"
+          ],
+          "correctIndex": 1,
+          "explanation": "Stable, frequently repeated checks give automation the best return."
+        },
+        {
+          "skill": "API testing",
+          "prompt": "An API returns 200 OK for a request with a missing required field. What is this?",
+          "options": [
+            "Expected behaviour",
+            "A likely defect — it should reject invalid input",
+            "A network problem",
+            "A UI issue"
+          ],
+          "correctIndex": 1,
+          "explanation": "Invalid input should be rejected, typically with 400 Bad Request."
+        },
+        {
+          "skill": "SQL",
+          "prompt": "Which query counts the orders in an Orders table?",
+          "options": [
+            "SELECT COUNT(*) FROM Orders",
+            "COUNT Orders",
+            "SELECT Orders.COUNT",
+            "GET COUNT FROM Orders"
+          ],
+          "correctIndex": 0,
+          "explanation": "COUNT(*) returns the number of rows."
+        },
+        {
+          "skill": "Test case design",
+          "prompt": "What is regression testing?",
+          "options": [
+            "Testing only new features",
+            "Re-testing existing features after a change",
+            "Testing performance under load",
+            "Testing on old browsers only"
+          ],
+          "correctIndex": 1,
+          "explanation": "Regression testing checks that changes did not break what already worked."
+        }
+      ]
+    },
+    {
+      "slug": "devops",
+      "name": "DevOps",
+      "tagline": "Automate how software is built, shipped and run.",
+      "description": "DevOps engineers connect development and operations with automation. Entry-level DevOps engineers maintain CI/CD pipelines, containerise applications, script routine tasks and help monitor systems in production.",
+      "entryRoles": "Associate DevOps Engineer;Junior Site Reliability Engineer;Build & Release Engineer",
+      "coreSkills": [
+        "Linux & shell",
+        "Docker",
+        "CI/CD pipelines",
+        "Infrastructure as code",
+        "Monitoring & logging",
+        "Git & version control"
+      ],
+      "supportingSkills": [
+        "Python",
+        "Kubernetes",
+        "Networking basics",
+        "Cloud fundamentals",
+        "Teamwork"
+      ],
+      "roadmap": [
+        {
+          "stage": "Beginner",
+          "title": "Linux and the command line",
+          "description": "Navigate the file system, manage processes and permissions, and write simple shell scripts.",
+          "outcome": "Work comfortably on a Linux server.",
+          "skill": "Linux & shell"
+        },
+        {
+          "stage": "Beginner",
+          "title": "Git workflows",
+          "description": "Use branching strategies and pull requests that suit automated delivery.",
+          "outcome": "Support a team's release workflow.",
+          "skill": "Git & version control"
+        },
+        {
+          "stage": "Intermediate",
+          "title": "Containers with Docker",
+          "description": "Write Dockerfiles, build images and run multi-container apps with Compose.",
+          "outcome": "Package any app so it runs the same everywhere.",
+          "skill": "Docker"
+        },
+        {
+          "stage": "Intermediate",
+          "title": "CI/CD pipelines",
+          "description": "Build pipelines that compile, test and publish on every change.",
+          "outcome": "Automate the path from commit to deployment.",
+          "skill": "CI/CD pipelines"
+        },
+        {
+          "stage": "Intermediate",
+          "title": "Infrastructure as code",
+          "description": "Provision environments repeatably with Terraform or Bicep.",
+          "outcome": "Create environments from code, not clicks.",
+          "skill": "Infrastructure as code"
+        },
+        {
+          "stage": "Advanced",
+          "title": "Observe and operate",
+          "description": "Set up logs, metrics and alerts and respond to a simulated incident.",
+          "outcome": "Keep services healthy in production.",
+          "skill": "Monitoring & logging"
+        }
+      ],
+      "baseline": [
+        {
+          "skill": "Linux & shell",
+          "prompt": "Which command shows the processes currently running on a Linux machine?",
+          "options": [
+            "ls",
+            "ps",
+            "cd",
+            "mkdir"
+          ],
+          "correctIndex": 1,
+          "explanation": "ps lists running processes; top and htop show them live."
+        },
+        {
+          "skill": "Docker",
+          "prompt": "What is the relationship between a Docker image and a container?",
+          "options": [
+            "They are the same thing",
+            "A container is a running instance of an image",
+            "An image is a running container",
+            "Images run only on Windows"
+          ],
+          "correctIndex": 1,
+          "explanation": "An image is the template; a container is a running instance of it."
+        },
+        {
+          "skill": "CI/CD pipelines",
+          "prompt": "What should usually happen when automated tests fail in a CI pipeline?",
+          "options": [
+            "Deploy anyway",
+            "Stop the pipeline and report the failure",
+            "Delete the failing tests",
+            "Restart the server"
+          ],
+          "correctIndex": 1,
+          "explanation": "Failing fast stops broken changes from reaching users."
+        },
+        {
+          "skill": "Infrastructure as code",
+          "prompt": "What is the main benefit of infrastructure as code?",
+          "options": [
+            "It removes the need for servers",
+            "Environments become repeatable and reviewable",
+            "It makes applications run faster",
+            "It replaces testing"
+          ],
+          "correctIndex": 1,
+          "explanation": "Code-defined infrastructure can be versioned, reviewed and recreated reliably."
+        },
+        {
+          "skill": "Monitoring & logging",
+          "prompt": "A service is slow but not failing. Which signal helps most to investigate?",
+          "options": [
+            "Response-time metrics and logs",
+            "The office Wi-Fi password",
+            "The number of developers",
+            "The git commit count"
+          ],
+          "correctIndex": 0,
+          "explanation": "Latency metrics and correlated logs show where time is spent."
+        },
+        {
+          "skill": "Git & version control",
+          "prompt": "What does a merge conflict mean?",
+          "options": [
+            "The repository is corrupted",
+            "Two changes touched the same lines and Git needs a human decision",
+            "The remote server is down",
+            "A commit message is missing"
+          ],
+          "correctIndex": 1,
+          "explanation": "Git cannot choose between overlapping edits, so you resolve them."
+        }
+      ]
+    },
+    {
+      "slug": "cloud-engineering",
+      "name": "Cloud Engineering",
+      "tagline": "Build secure, scalable systems on cloud platforms.",
+      "description": "Cloud engineers design, deploy and secure workloads on platforms such as AWS and Azure. Entry-level cloud engineers provision resources, configure networks and access, automate deployments and help keep costs and security under control.",
+      "entryRoles": "Associate Cloud Engineer;Cloud Support Associate;Junior Cloud Administrator",
+      "coreSkills": [
+        "Cloud fundamentals",
+        "Networking basics",
+        "Cloud security & IAM",
+        "Infrastructure as code",
+        "Linux & shell"
+      ],
+      "supportingSkills": [
+        "Docker",
+        "Kubernetes",
+        "Monitoring & logging",
+        "Python",
+        "Communication"
+      ],
+      "roadmap": [
+        {
+          "stage": "Beginner",
+          "title": "Cloud concepts",
+          "description": "Understand regions, availability zones, IaaS, PaaS, SaaS and the shared responsibility model.",
+          "outcome": "Explain how the cloud differs from on-premise.",
+          "skill": "Cloud fundamentals"
+        },
+        {
+          "stage": "Beginner",
+          "title": "Networking essentials",
+          "description": "Work with IP addressing, subnets, DNS, routing and load balancers.",
+          "outcome": "Design a simple, secure network layout.",
+          "skill": "Networking basics"
+        },
+        {
+          "stage": "Intermediate",
+          "title": "Identity and security",
+          "description": "Apply least privilege with roles and policies, and manage secrets safely.",
+          "outcome": "Grant only the access each service needs.",
+          "skill": "Cloud security & IAM"
+        },
+        {
+          "stage": "Intermediate",
+          "title": "Core services hands-on",
+          "description": "Deploy a web app using compute, storage and a managed database.",
+          "outcome": "Run a real workload in the cloud.",
+          "skill": "Cloud fundamentals"
+        },
+        {
+          "stage": "Intermediate",
+          "title": "Automate provisioning",
+          "description": "Describe the same environment in Terraform or Bicep and deploy it repeatably.",
+          "outcome": "Replace manual console work with code.",
+          "skill": "Infrastructure as code"
+        },
+        {
+          "stage": "Advanced",
+          "title": "Operate and optimise",
+          "description": "Add monitoring, backups and cost alerts, and review a workload against a well-architected checklist.",
+          "outcome": "Keep a cloud workload reliable and affordable.",
+          "skill": "Monitoring & logging"
+        }
+      ],
+      "baseline": [
+        {
+          "skill": "Cloud fundamentals",
+          "prompt": "In the shared responsibility model, who is responsible for patching the operating system on a virtual machine (IaaS)?",
+          "options": [
+            "The cloud provider",
+            "The customer",
+            "Nobody",
+            "The internet service provider"
+          ],
+          "correctIndex": 1,
+          "explanation": "With IaaS the provider secures the hardware; the customer manages the OS."
+        },
+        {
+          "skill": "Networking basics",
+          "prompt": "What does DNS do?",
+          "options": [
+            "Encrypts traffic",
+            "Translates domain names into IP addresses",
+            "Stores files",
+            "Balances CPU load"
+          ],
+          "correctIndex": 1,
+          "explanation": "DNS resolves human-friendly names to the IP addresses machines use."
+        },
+        {
+          "skill": "Cloud security & IAM",
+          "prompt": "What does the principle of least privilege mean?",
+          "options": [
+            "Give everyone admin access to save time",
+            "Grant only the permissions a user or service needs",
+            "Disable all logins",
+            "Share one account across the team"
+          ],
+          "correctIndex": 1,
+          "explanation": "Minimal permissions limit the damage of mistakes or compromised credentials."
+        },
+        {
+          "skill": "Infrastructure as code",
+          "prompt": "Which tool is commonly used for infrastructure as code across multiple clouds?",
+          "options": [
+            "Terraform",
+            "Photoshop",
+            "Excel",
+            "Jira"
+          ],
+          "correctIndex": 0,
+          "explanation": "Terraform describes resources declaratively for many providers."
+        },
+        {
+          "skill": "Linux & shell",
+          "prompt": "Which command changes the permissions of a file in Linux?",
+          "options": [
+            "chmod",
+            "chown",
+            "grep",
+            "cat"
+          ],
+          "correctIndex": 0,
+          "explanation": "chmod changes permissions; chown changes ownership."
+        },
+        {
+          "skill": "Networking basics",
+          "prompt": "Why place a database in a private subnet?",
+          "options": [
+            "So it is faster",
+            "So it is not reachable directly from the internet",
+            "So it costs nothing",
+            "So backups are automatic"
+          ],
+          "correctIndex": 1,
+          "explanation": "Private subnets keep sensitive services away from public traffic."
+        }
+      ]
+    }
+  ]
+}

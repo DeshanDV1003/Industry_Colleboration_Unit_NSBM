@@ -7,29 +7,29 @@ This guide takes the platform from the repository to a running server. Developme
 
 | Piece | Image / runtime | Notes |
 |---|---|---|
-| Database | SQL Server 2022 (container, or an existing server) | Migrations are applied by the API on start-up. |
-| API | `deploy/api/Dockerfile` (.NET 8, port 8080, unprivileged user) | Stateless; can run more than one copy behind a load balancer. |
+| Database | PostgreSQL 17 (container, or an existing server) | Migrations are applied by the API on start-up. |
+| API | `deploy/api/Dockerfile` (Node.js 22 on Alpine Linux, port 8080, unprivileged `node` user) | Stateless; can run more than one copy behind a load balancer. |
 | Web | `deploy/web/Dockerfile` (static build served by nginx, port 80) | nginx also forwards `/api` to the API, so the browser sees one origin. |
 
-Put HTTPS in front of the web container (a load balancer, a reverse proxy such as Caddy or IIS ARR, or the
+Put HTTPS in front of the web container (a load balancer, a reverse proxy such as Caddy or nginx, or the
 university's gateway). The containers speak plain HTTP inside the private network.
 
 ## 2. Settings
 
 Every secret comes from the environment, never from a committed file. The API refuses to start, with a list of
-what to fix, if the JWT secret is short or is the development key, the connection string is missing, or no web
+what to fix, if the JWT secret is short or is the development key, the database URL is missing, or no web
 origin is configured.
 
 | Setting (environment variable) | Required | Meaning |
 |---|---|---|
-| `ConnectionStrings__DefaultConnection` | yes | SQL Server connection string. |
+| `DATABASE_URL` | yes | PostgreSQL URL, e.g. `postgresql://icu:<password>@db:5432/nsbm_icu?schema=public`. |
 | `Jwt__Secret` | yes | At least 32 random characters. Changing it signs everyone out. |
 | `AllowedOrigins__0`, `__1`… | one of these two | The web app's address(es), when it is on a different origin from the API. |
 | `ServeWebOnSameOrigin=true` | | When the web app proxies `/api` (the Docker setup). |
 | `ForwardedHeaders__Enabled`, `__KnownProxies__0` / `__KnownNetworks__0` | behind a proxy | Trust `X-Forwarded-For` only from your proxy, so the public-form rate limit counts real visitors. |
 | `Bootstrap__AdminEmail`, `__AdminPassword`, `__AdminFirstName`, `__AdminLastName` | first start only | Creates the first Unit admin when the database has none. Remove them afterwards. |
 | `Demo__Enabled` | no (default `false`) | `true` loads fictional demo people and records, demo sign-in and demo reset. Never on a real deployment. |
-| `Anthropic__ApiKey` | no | Turns on the AI interviewer. Without it the feature says it is unavailable. |
+| `ANTHROPIC_API_KEY` (or `Anthropic__ApiKey`) | no | Turns on the AI interviewer. Without it the feature says it is unavailable. |
 | `Email__Mode` | no (default `Off`) | `Smtp` to send e-mail. Notifications always stay in the app. |
 | `Email__AppBaseUrl` | with e-mail | The public address of the web app; every link in an e-mail starts with it. |
 | `Email__FromAddress`, `Email__FromName` | with e-mail | The sender people see. Use an address your mail server may send as. |
@@ -57,15 +57,18 @@ Then:
 
 The database lives in the `db-data` volume. Back it up (section 6) before upgrades.
 
-## 4. Without Docker (Windows Server / IIS or any host)
+## 4. Without Docker (any Linux host)
 
-```powershell
-dotnet publish src/NSBM.ICU.API -c Release -o publish/api
-cd web; npm ci; npm run build      # static files in web/dist
+Needs Node.js 22+ and a PostgreSQL 17 server.
+
+```bash
+cd server && npm ci && npx prisma generate && npm run build && npm prune --omit=dev
+cd ../web && npm ci && npm run build      # static files in web/dist
 ```
 
-- Host `publish/api` as an ASP.NET Core 8 app (IIS with the Hosting Bundle, or a service) and set the settings
-  from section 2 as environment variables or in IIS configuration (not in `appsettings.json`).
+- Run the API with `NODE_ENV=production node dist/main.js` from `server/`, under a service manager (systemd,
+  for example) as an unprivileged user, with the settings from section 2 as environment variables. It listens on
+  `PORT` (default 5300) and applies migrations on start-up.
 - Serve `web/dist` from any static host. Either proxy `/api` and `/health` to the API (same origin, set
   `ServeWebOnSameOrigin=true`) or build with `VITE_API_URL=https://api.example` and list the web address in
   `AllowedOrigins`. Every unknown path must return `index.html` (single-page app).
@@ -81,8 +84,9 @@ Logs go to standard output. The **Audit log** page records who approved, allocat
 
 ## 6. Backups and upgrades
 
-- Back up the database daily, for example `BACKUP DATABASE NSBM_ICU TO DISK = '/var/opt/mssql/backup/icu.bak'`
-  run through `docker compose exec db /opt/mssql-tools18/bin/sqlcmd ...`, and copy the file off the server.
+- Back up the database daily, for example
+  `docker compose exec -T db pg_dump -U icu -Fc nsbm_icu > icu-$(date +%F).dump`, and copy the file off the server.
+  Restore with `pg_restore -U icu -d nsbm_icu --clean icu-<date>.dump`.
 - To upgrade: back up, `git pull`, `docker compose up -d --build`. The API applies new migrations on start-up.
 
 ## 7. Security checklist before go-live
@@ -96,4 +100,4 @@ Logs go to standard output. The **Audit log** page records who approved, allocat
 
 > **Note on history:** early commits of this repository contained a local development database password and a
 > development signing key. Neither may be used anywhere else: use new values for every real environment, and
-> change the local SQL Server `sa` password if it is used beyond a developer laptop.
+> never reuse the local development database password beyond a developer laptop.

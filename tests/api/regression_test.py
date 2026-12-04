@@ -865,7 +865,7 @@ expect("registrar cannot read the audit log", call("GET", "/audit/export", reg),
 
 # ---------------------------------------------------------------- M20 e-mail notifications
 section("M20 E-mail notifications (development inbox folder)")
-MAIL_DIR = pathlib.Path(__file__).resolve().parents[2] / "src" / "NSBM.ICU.API" / "App_Data" / "mail"
+MAIL_DIR = pathlib.Path(__file__).resolve().parents[2] / "server" / "App_Data" / "mail"
 
 def inbox(to, *, since):
     """Decoded e-mails to one address written after `since` (a set of file names seen before)."""

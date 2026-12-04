@@ -1,0 +1,310 @@
+{
+  "softSkills": [
+    {
+      "topic": "Introduction",
+      "prompt": "Tell me about yourself and why you want an internship in IT.",
+      "keywords": [
+        "degree",
+        "project",
+        "skills",
+        "interest",
+        "goal",
+        "team"
+      ],
+      "tip": "Keep it to a minute: what you study, one project you are proud of, and what you want to learn next.",
+      "followUps": [
+        {
+          "topic": "Introduction",
+          "prompt": "Which part of that project would you do differently now, and why?",
+          "keywords": [
+            "learned",
+            "improve",
+            "mistake",
+            "feedback",
+            "next time"
+          ],
+          "tip": "Showing that you reflect on your work is a strength, not a weakness.",
+          "followUps": null
+        }
+      ]
+    },
+    {
+      "topic": "Teamwork",
+      "prompt": "Describe a time you worked in a team to deliver something under a deadline.",
+      "keywords": [
+        "team",
+        "deadline",
+        "role",
+        "communicate",
+        "result",
+        "plan"
+      ],
+      "tip": "Use STAR: Situation, Task, Action, Result. Be clear about what you personally did.",
+      "followUps": [
+        {
+          "topic": "Teamwork",
+          "prompt": "What would you do if a teammate stopped contributing close to the deadline?",
+          "keywords": [
+            "talk",
+            "listen",
+            "support",
+            "lecturer",
+            "redistribute",
+            "early"
+          ],
+          "tip": "Show that you address problems early and respectfully before escalating.",
+          "followUps": null
+        }
+      ]
+    },
+    {
+      "topic": "Conflict",
+      "prompt": "Tell me about a disagreement you had with someone and how you handled it.",
+      "keywords": [
+        "listen",
+        "understand",
+        "compromise",
+        "calm",
+        "respect",
+        "outcome"
+      ],
+      "tip": "Focus on how you listened and found common ground, not on who was right.",
+      "followUps": [
+        {
+          "topic": "Conflict",
+          "prompt": "Imagine your team lead rejects your technical idea in a meeting. How do you respond?",
+          "keywords": [
+            "ask",
+            "reason",
+            "data",
+            "accept",
+            "respect",
+            "follow up"
+          ],
+          "tip": "Ask questions to understand the reasoning; offer evidence calmly; commit to the team decision.",
+          "followUps": null
+        }
+      ]
+    },
+    {
+      "topic": "Problem solving",
+      "prompt": "Describe a problem you could not solve at first. What did you do?",
+      "keywords": [
+        "research",
+        "debug",
+        "ask",
+        "documentation",
+        "break down",
+        "solved"
+      ],
+      "tip": "Show your process: how you narrowed the problem, what you tried and when you asked for help.",
+      "followUps": null
+    },
+    {
+      "topic": "Communication",
+      "prompt": "How would you explain a technical problem to a non-technical client?",
+      "keywords": [
+        "simple",
+        "example",
+        "impact",
+        "avoid jargon",
+        "check understanding",
+        "next steps"
+      ],
+      "tip": "Lead with the impact on them, use an everyday example and confirm they understood.",
+      "followUps": null
+    },
+    {
+      "topic": "Workplace",
+      "prompt": "You realise you will miss a deadline your manager is relying on. What do you do?",
+      "keywords": [
+        "early",
+        "inform",
+        "manager",
+        "reason",
+        "plan",
+        "options"
+      ],
+      "tip": "Raise it early, explain why, and come with a revised plan or options — never stay silent.",
+      "followUps": null
+    }
+  ],
+  "technical": {
+    "software-engineering": [
+      {
+        "topic": "OOP",
+        "prompt": "Explain the difference between an interface and an abstract class, and when you would use each.",
+        "keywords": [
+          "contract",
+          "implementation",
+          "inheritance",
+          "multiple",
+          "shared code",
+          "abstract"
+        ],
+        "tip": "Give a short example from a project, e.g. an IPaymentProvider interface.",
+        "followUps": null
+      },
+      {
+        "topic": "Debugging",
+        "prompt": "A feature works on your machine but fails in the test environment. How do you investigate?",
+        "keywords": [
+          "logs",
+          "configuration",
+          "environment",
+          "reproduce",
+          "version",
+          "data"
+        ],
+        "tip": "Talk through comparing environments step by step instead of guessing.",
+        "followUps": null
+      },
+      {
+        "topic": "APIs",
+        "prompt": "What makes a REST API well designed?",
+        "keywords": [
+          "resources",
+          "status codes",
+          "versioning",
+          "validation",
+          "consistent",
+          "documentation"
+        ],
+        "tip": "Mention correct HTTP methods and status codes, consistent naming and clear errors.",
+        "followUps": null
+      }
+    ],
+    "quality-assurance": [
+      {
+        "topic": "Test design",
+        "prompt": "How do you decide which test cases to write for a new feature?",
+        "keywords": [
+          "requirements",
+          "risk",
+          "boundary",
+          "negative",
+          "priority",
+          "acceptance criteria"
+        ],
+        "tip": "Show you start from requirements and risk, then cover positive, negative and boundary cases.",
+        "followUps": null
+      },
+      {
+        "topic": "Bug reporting",
+        "prompt": "Walk me through a good bug report.",
+        "keywords": [
+          "steps to reproduce",
+          "expected",
+          "actual",
+          "environment",
+          "severity",
+          "evidence"
+        ],
+        "tip": "Structure matters: title, steps, expected vs actual, environment and screenshots or logs.",
+        "followUps": null
+      },
+      {
+        "topic": "Automation",
+        "prompt": "Which tests would you automate first, and why?",
+        "keywords": [
+          "regression",
+          "repetitive",
+          "stable",
+          "smoke",
+          "pipeline",
+          "maintenance"
+        ],
+        "tip": "Explain the trade-off between the value of automation and the cost of maintaining it.",
+        "followUps": null
+      }
+    ],
+    "devops": [
+      {
+        "topic": "CI/CD",
+        "prompt": "Describe the stages of a CI/CD pipeline you would build for a web app.",
+        "keywords": [
+          "build",
+          "test",
+          "artifact",
+          "deploy",
+          "rollback",
+          "environment"
+        ],
+        "tip": "Walk from commit to production and mention how failures stop the pipeline.",
+        "followUps": null
+      },
+      {
+        "topic": "Containers",
+        "prompt": "What problems do containers solve, and what are their limits?",
+        "keywords": [
+          "consistent",
+          "isolation",
+          "dependencies",
+          "portable",
+          "orchestration",
+          "state"
+        ],
+        "tip": "Balance the benefits with challenges such as persistent data and security updates.",
+        "followUps": null
+      },
+      {
+        "topic": "Monitoring",
+        "prompt": "A service is slow in production. How do you find the cause?",
+        "keywords": [
+          "metrics",
+          "logs",
+          "latency",
+          "database",
+          "recent change",
+          "alert"
+        ],
+        "tip": "Start from metrics and recent changes, then narrow down with logs and traces.",
+        "followUps": null
+      }
+    ],
+    "cloud-engineering": [
+      {
+        "topic": "Security",
+        "prompt": "How would you secure access to a cloud storage bucket that holds invoices?",
+        "keywords": [
+          "least privilege",
+          "role",
+          "encryption",
+          "public access",
+          "https",
+          "audit"
+        ],
+        "tip": "Mention least privilege, blocking public access, encryption and logging.",
+        "followUps": null
+      },
+      {
+        "topic": "Networking",
+        "prompt": "Explain how you would design a network for a web app with a database.",
+        "keywords": [
+          "vpc",
+          "public subnet",
+          "private subnet",
+          "load balancer",
+          "security group",
+          "nat"
+        ],
+        "tip": "Keep the database private and expose only the load balancer to the internet.",
+        "followUps": null
+      },
+      {
+        "topic": "Cost",
+        "prompt": "Your cloud bill doubled this month. What do you check?",
+        "keywords": [
+          "usage",
+          "idle resources",
+          "budget",
+          "alerts",
+          "rightsizing",
+          "tags"
+        ],
+        "tip": "Show a methodical review: cost explorer, idle or oversized resources, and budget alerts.",
+        "followUps": null
+      }
+    ]
+  }
+}

@@ -1,0 +1,1084 @@
+// NSBM Industry Collaboration Unit platform: PostgreSQL schema.
+// Translated from the former EF Core model. Enumerations are stored as text (their names), dates as DATE,
+// times as TIME and timestamps as UTC TIMESTAMP(3). Table names are kept from the original system.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------- identity
+
+/// A sign-in account. Role-specific details live in the profile tables (Student, Lecturer, ...).
+model User {
+  id             String    @id @db.VarChar(450)
+  email          String    @db.VarChar(256)
+  normalizedEmail String   @unique @db.VarChar(256)
+  firstName      String    @db.VarChar(100)
+  lastName       String    @db.VarChar(100)
+  role           String    @db.VarChar(20)
+  passwordHash   String
+  /// Changes on every password change, so reset links and older tokens bound to it stop working.
+  securityStamp  String    @db.VarChar(64)
+  isActive       Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+
+  administrator  Administrator?
+  lecturer       Lecturer?
+  industryPartner IndustryPartner?
+  registrar      Registrar?
+  student        Student?
+  notifications  Notification[]
+  emailPreference EmailPreference?
+
+  @@map("Users")
+}
+
+// ---------------------------------------------------------------- organisations and people
+
+model Company {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique @db.VarChar(150)
+  sector      String    @db.VarChar(100)
+  location    String    @db.VarChar(150)
+  description String?   @db.VarChar(2000)
+  website     String?   @db.VarChar(300)
+  isVerified  Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  createdBy   String?
+  updatedAt   DateTime?
+  updatedBy   String?
+
+  partners        IndustryPartner[]
+  industryTasks   IndustryTask[]
+  vacancies       Vacancy[]
+  industryEvents  IndustryEvent[]
+
+  @@map("Companies")
+}
+
+model PartnerEnquiry {
+  id               Int       @id @default(autoincrement())
+  organisationName String    @db.VarChar(150)
+  contactName      String    @db.VarChar(120)
+  email            String    @db.VarChar(200)
+  phone            String?   @db.VarChar(30)
+  interest         String    @db.VarChar(20)
+  message          String    @db.VarChar(2000)
+  submittedAt      DateTime
+  isHandled        Boolean   @default(false)
+  handledAt        DateTime?
+  handledBy        String?   @db.VarChar(200)
+
+  @@index([isHandled, submittedAt])
+  @@map("PartnerEnquiries")
+}
+
+model Administrator {
+  id          Int       @id @default(autoincrement())
+  userId      String    @unique @db.VarChar(450)
+  firstName   String    @db.VarChar(100)
+  lastName    String    @db.VarChar(100)
+  email       String    @db.VarChar(256)
+  designation String    @db.VarChar(150)
+  createdAt   DateTime  @default(now())
+  createdBy   String?
+  updatedAt   DateTime?
+  updatedBy   String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("Administrators")
+}
+
+model Lecturer {
+  id          Int       @id @default(autoincrement())
+  userId      String    @unique @db.VarChar(450)
+  firstName   String    @db.VarChar(100)
+  lastName    String    @db.VarChar(100)
+  email       String    @db.VarChar(256)
+  staffNo     String    @unique @db.VarChar(30)
+  designation String    @db.VarChar(100)
+  department  String    @db.VarChar(150)
+  createdAt   DateTime  @default(now())
+  createdBy   String?
+  updatedAt   DateTime?
+  updatedBy   String?
+
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  supportNotes    SupportNote[]
+  taskAssignments TaskAssignment[]
+
+  @@map("Lecturers")
+}
+
+model IndustryPartner {
+  id        Int       @id @default(autoincrement())
+  userId    String    @unique @db.VarChar(450)
+  firstName String    @db.VarChar(100)
+  lastName  String    @db.VarChar(100)
+  email     String    @db.VarChar(256)
+  companyId Int
+  jobTitle  String    @db.VarChar(100)
+  createdAt DateTime  @default(now())
+  createdBy String?
+  updatedAt DateTime?
+  updatedBy String?
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  authoredTasks     IndustryTask[]
+  authoredVacancies Vacancy[]
+  authoredEvents    IndustryEvent[]
+  attemptReviews    TaskAttemptReview[]
+
+  @@index([companyId])
+  @@map("IndustryPartners")
+}
+
+model Registrar {
+  id          Int       @id @default(autoincrement())
+  userId      String    @unique @db.VarChar(450)
+  firstName   String    @db.VarChar(100)
+  lastName    String    @db.VarChar(100)
+  email       String    @db.VarChar(256)
+  designation String    @db.VarChar(150)
+  office      String    @db.VarChar(150)
+  createdAt   DateTime  @default(now())
+  createdBy   String?
+  updatedAt   DateTime?
+  updatedBy   String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("Registrars")
+}
+
+model Student {
+  id                       Int       @id @default(autoincrement())
+  userId                   String    @unique @db.VarChar(450)
+  firstName                String    @db.VarChar(100)
+  lastName                 String    @db.VarChar(100)
+  email                    String    @db.VarChar(256)
+  studentNo                String    @unique @db.VarChar(30)
+  programme                String    @db.VarChar(150)
+  batch                    String    @db.VarChar(50)
+  academicYear             Int
+  shareProfileWithPartners Boolean   @default(false)
+  shareProfileCard         Boolean   @default(false)
+  profileCardSlug          String?   @unique @db.VarChar(32)
+  careerPathId             Int?
+  careerPathSelectedAt     DateTime?
+  createdAt                DateTime  @default(now())
+  createdBy                String?
+  updatedAt                DateTime?
+  updatedBy                String?
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  careerPath CareerPath? @relation(fields: [careerPathId], references: [id], onDelete: SetNull)
+
+  skills                StudentSkill[]
+  cvProfile             CvProfile?
+  skillBadges           SkillBadge[]
+  plannerItems          PlannerItem[]
+  baselineAttempts      BaselineAttempt[]
+  roadmapCompletions    RoadmapStepCompletion[]
+  taskAttempts          TaskAttempt[]
+  knowledgeSubmissions  KnowledgeCheckSubmission[]
+  interviewAnswers      InterviewAnswer[]
+  sprintProgress        SprintItemProgress[]
+  mentorQuestions       MentorQuestion[]
+  supportNotes          SupportNote[]
+  taskAssignments       TaskAssignment[]
+  applications          InternshipApplication[]
+  eventRegistrations    EventRegistration[]
+  aiInterviewSessions   AiInterviewSession[]
+
+  @@index([careerPathId])
+  @@map("Students")
+}
+
+model StudentSkill {
+  id        Int      @id @default(autoincrement())
+  studentId Int
+  skillId   Int
+  addedAt   DateTime
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  skill   Skill   @relation(fields: [skillId], references: [id], onDelete: Restrict)
+
+  @@unique([studentId, skillId])
+  @@index([skillId])
+  @@map("StudentSkills")
+}
+
+model CvProfile {
+  id          Int       @id @default(autoincrement())
+  studentId   Int       @unique
+  headline    String    @db.VarChar(150)
+  summary     String    @db.VarChar(2000)
+  education   String    @db.VarChar(2000)
+  projects    String    @db.VarChar(4000)
+  gitHubUrl   String?   @db.VarChar(300)
+  linkedInUrl String?   @db.VarChar(300)
+  createdAt   DateTime  @default(now())
+  createdBy   String?
+  updatedAt   DateTime?
+  updatedBy   String?
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@map("CvProfiles")
+}
+
+model SkillBadge {
+  id               Int       @id @default(autoincrement())
+  studentId        Int
+  skillId          Int
+  evidenceSummary  String    @db.VarChar(2000)
+  studentNote      String?   @db.VarChar(500)
+  requestedAt      DateTime
+  status           String    @db.VarChar(20)
+  reviewerName     String?   @db.VarChar(200)
+  reviewNote       String?   @db.VarChar(1000)
+  reviewedAt       DateTime?
+  verificationCode String?   @unique @db.VarChar(20)
+  createdAt        DateTime  @default(now())
+  createdBy        String?
+  updatedAt        DateTime?
+  updatedBy        String?
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  skill   Skill   @relation(fields: [skillId], references: [id], onDelete: Restrict)
+
+  @@unique([studentId, skillId])
+  @@index([skillId])
+  @@index([status, requestedAt])
+  @@map("SkillBadges")
+}
+
+model PlannerItem {
+  id          Int       @id @default(autoincrement())
+  studentId   Int
+  kind        String    @db.VarChar(20)
+  title       String    @db.VarChar(200)
+  notes       String?   @db.VarChar(1000)
+  dueDate     DateTime? @db.Date
+  isDone      Boolean   @default(false)
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  createdBy   String?
+  updatedAt   DateTime?
+  updatedBy   String?
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, isDone, dueDate])
+  @@map("PlannerItems")
+}
+
+// ---------------------------------------------------------------- careers catalogue
+
+model Skill {
+  id          Int     @id @default(autoincrement())
+  name        String  @unique @db.VarChar(100)
+  category    String  @db.VarChar(30)
+  description String? @db.VarChar(500)
+
+  careerPathSkills  CareerPathSkill[]
+  roadmapSteps      RoadmapStep[]
+  baselineQuestions BaselineQuestion[]
+  studentSkills     StudentSkill[]
+  skillBadges       SkillBadge[]
+  taskSkills        TaskSkill[]
+  vacancySkills     VacancySkill[]
+
+  @@map("Skills")
+}
+
+model CareerPath {
+  id          Int    @id @default(autoincrement())
+  slug        String @unique @db.VarChar(50)
+  name        String @db.VarChar(100)
+  tagline     String @db.VarChar(200)
+  description String @db.VarChar(2000)
+  entryRoles  String @db.VarChar(500)
+  sortOrder   Int
+
+  skills            CareerPathSkill[]
+  roadmapSteps      RoadmapStep[]
+  baselineQuestions BaselineQuestion[]
+  students          Student[]
+  baselineAttempts  BaselineAttempt[]
+  industryTasks     IndustryTask[]
+  vacancies         Vacancy[]
+  interviewQuestions InterviewQuestion[]
+  sprintWorkItems   SprintWorkItem[]
+  mentorQuestions   MentorQuestion[]
+  calendarEvents    CalendarEvent[]
+
+  @@map("CareerPaths")
+}
+
+model CareerPathSkill {
+  id           Int    @id @default(autoincrement())
+  careerPathId Int
+  skillId      Int
+  importance   String @db.VarChar(20)
+
+  careerPath CareerPath @relation(fields: [careerPathId], references: [id], onDelete: Cascade)
+  skill      Skill      @relation(fields: [skillId], references: [id], onDelete: Restrict)
+
+  @@unique([careerPathId, skillId])
+  @@index([skillId])
+  @@map("CareerPathSkills")
+}
+
+model RoadmapStep {
+  id           Int     @id @default(autoincrement())
+  careerPathId Int
+  stage        String  @db.VarChar(20)
+  sortOrder    Int
+  title        String  @db.VarChar(150)
+  description  String  @db.VarChar(1000)
+  outcome      String? @db.VarChar(500)
+  skillId      Int?
+
+  careerPath  CareerPath              @relation(fields: [careerPathId], references: [id], onDelete: Cascade)
+  skill       Skill?                  @relation(fields: [skillId], references: [id], onDelete: Restrict)
+  completions RoadmapStepCompletion[]
+
+  @@unique([careerPathId, sortOrder])
+  @@index([skillId])
+  @@map("RoadmapSteps")
+}
+
+model BaselineQuestion {
+  id           Int     @id @default(autoincrement())
+  careerPathId Int
+  skillId      Int
+  prompt       String  @db.VarChar(500)
+  explanation  String? @db.VarChar(1000)
+  sortOrder    Int
+
+  careerPath CareerPath       @relation(fields: [careerPathId], references: [id], onDelete: Cascade)
+  skill      Skill            @relation(fields: [skillId], references: [id], onDelete: Restrict)
+  options    BaselineOption[]
+  answers    BaselineAnswer[]
+
+  @@index([careerPathId])
+  @@index([skillId])
+  @@map("BaselineQuestions")
+}
+
+model BaselineOption {
+  id         Int     @id @default(autoincrement())
+  questionId Int
+  text       String  @db.VarChar(300)
+  isCorrect  Boolean
+  sortOrder  Int
+
+  question BaselineQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  answers  BaselineAnswer[]
+
+  @@index([questionId])
+  @@map("BaselineOptions")
+}
+
+// ---------------------------------------------------------------- learning progress
+
+model BaselineAttempt {
+  id            Int       @id @default(autoincrement())
+  studentId     Int
+  careerPathId  Int
+  completedAt   DateTime
+  questionCount Int
+  correctCount  Int
+  createdAt     DateTime  @default(now())
+  createdBy     String?
+  updatedAt     DateTime?
+  updatedBy     String?
+
+  student    Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  careerPath CareerPath       @relation(fields: [careerPathId], references: [id], onDelete: Restrict)
+  answers    BaselineAnswer[]
+
+  @@index([careerPathId])
+  @@index([studentId, careerPathId, completedAt])
+  @@map("BaselineAttempts")
+}
+
+model BaselineAnswer {
+  id               Int     @id @default(autoincrement())
+  attemptId        Int
+  questionId       Int
+  selectedOptionId Int
+  isCorrect        Boolean
+
+  attempt        BaselineAttempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question       BaselineQuestion @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  selectedOption BaselineOption   @relation(fields: [selectedOptionId], references: [id], onDelete: Restrict)
+
+  @@unique([attemptId, questionId])
+  @@index([questionId])
+  @@index([selectedOptionId])
+  @@map("BaselineAnswers")
+}
+
+model RoadmapStepCompletion {
+  id            Int      @id @default(autoincrement())
+  studentId     Int
+  roadmapStepId Int
+  completedAt   DateTime
+
+  student     Student     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  roadmapStep RoadmapStep @relation(fields: [roadmapStepId], references: [id], onDelete: Restrict)
+
+  @@unique([studentId, roadmapStepId])
+  @@index([roadmapStepId])
+  @@map("RoadmapStepCompletions")
+}
+
+model TaskAttempt {
+  id            Int      @id @default(autoincrement())
+  studentId     Int
+  taskId        Int
+  attemptNumber Int
+  code          String   @db.VarChar(20000)
+  submittedAt   DateTime
+  passedChecks  Int
+  totalChecks   Int
+
+  student      Student             @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  task         IndustryTask        @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  checkResults TaskCheckResult[]
+  reviews      TaskAttemptReview[]
+
+  @@unique([studentId, taskId, attemptNumber])
+  @@index([taskId])
+  @@map("TaskAttempts")
+}
+
+model TaskCheckResult {
+  id        Int     @id @default(autoincrement())
+  attemptId Int
+  checkId   Int
+  passed    Boolean
+
+  attempt TaskAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  check   TaskCheck   @relation(fields: [checkId], references: [id], onDelete: Restrict)
+
+  @@unique([attemptId, checkId])
+  @@index([checkId])
+  @@map("TaskCheckResults")
+}
+
+model TaskAttemptReview {
+  id                Int      @id @default(autoincrement())
+  attemptId         Int
+  reviewerPartnerId Int
+  reviewerName      String   @db.VarChar(200)
+  comment           String   @db.VarChar(2000)
+  improvements      String?  @db.VarChar(2000)
+  reviewedAt        DateTime
+
+  attempt  TaskAttempt     @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  reviewer IndustryPartner @relation(fields: [reviewerPartnerId], references: [id], onDelete: Restrict)
+
+  @@index([attemptId])
+  @@index([reviewerPartnerId])
+  @@map("TaskAttemptReviews")
+}
+
+model KnowledgeCheckSubmission {
+  id          Int      @id @default(autoincrement())
+  studentId   Int
+  taskId      Int
+  submittedAt DateTime
+
+  student Student           @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  task    IndustryTask      @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  answers KnowledgeAnswer[]
+
+  @@unique([studentId, taskId])
+  @@index([taskId])
+  @@map("KnowledgeCheckSubmissions")
+}
+
+model KnowledgeAnswer {
+  id           Int    @id @default(autoincrement())
+  submissionId Int
+  questionId   Int
+  text         String @db.VarChar(4000)
+
+  submission KnowledgeCheckSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  question   KnowledgeQuestion        @relation(fields: [questionId], references: [id], onDelete: Restrict)
+
+  @@unique([submissionId, questionId])
+  @@index([questionId])
+  @@map("KnowledgeAnswers")
+}
+
+model InterviewAnswer {
+  id              Int      @id @default(autoincrement())
+  studentId       Int
+  questionId      Int
+  text            String   @db.VarChar(4000)
+  inputMode       String   @db.VarChar(10)
+  matchedKeywords String   @db.VarChar(500)
+  wordCount       Int
+  answeredAt      DateTime
+
+  student  Student           @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  question InterviewQuestion @relation(fields: [questionId], references: [id], onDelete: Restrict)
+
+  @@index([questionId])
+  @@index([studentId, questionId, answeredAt])
+  @@map("InterviewAnswers")
+}
+
+model SprintWorkItem {
+  id             Int    @id @default(autoincrement())
+  key            String @unique @db.VarChar(20)
+  careerPathId   Int
+  title          String @db.VarChar(200)
+  description    String @db.VarChar(1000)
+  storyPoints    Int
+  teammateName   String @db.VarChar(100)
+  teammateStatus String @db.VarChar(20)
+  sortOrder      Int
+
+  careerPath CareerPath           @relation(fields: [careerPathId], references: [id], onDelete: Restrict)
+  progress   SprintItemProgress[]
+
+  @@index([careerPathId])
+  @@map("SprintWorkItems")
+}
+
+model SprintItemProgress {
+  id         Int      @id @default(autoincrement())
+  studentId  Int
+  workItemId Int
+  status     String   @db.VarChar(20)
+  updatedAt  DateTime
+
+  student  Student        @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  workItem SprintWorkItem @relation(fields: [workItemId], references: [id], onDelete: Restrict)
+
+  @@unique([studentId, workItemId])
+  @@index([workItemId])
+  @@map("SprintItemProgress")
+}
+
+// ---------------------------------------------------------------- mentoring and lecturer support
+
+model MentorQuestion {
+  id               Int       @id @default(autoincrement())
+  studentId        Int
+  careerPathId     Int?
+  title            String    @db.VarChar(200)
+  body             String    @db.VarChar(4000)
+  askedAt          DateTime
+  reply            String?   @db.VarChar(4000)
+  repliedBy        String?   @db.VarChar(200)
+  repliedByCompany String?   @db.VarChar(150)
+  repliedAt        DateTime?
+  createdAt        DateTime  @default(now())
+  createdBy        String?
+  updatedAt        DateTime?
+  updatedBy        String?
+
+  student    Student     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  careerPath CareerPath? @relation(fields: [careerPathId], references: [id], onDelete: SetNull)
+
+  @@index([careerPathId])
+  @@index([studentId, askedAt])
+  @@map("MentorQuestions")
+}
+
+model SupportNote {
+  id           Int      @id @default(autoincrement())
+  studentId    Int
+  lecturerId   Int
+  lecturerName String   @db.VarChar(200)
+  text         String   @db.VarChar(2000)
+  createdAt    DateTime
+
+  student  Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  lecturer Lecturer @relation(fields: [lecturerId], references: [id], onDelete: Restrict)
+
+  @@index([lecturerId])
+  @@index([studentId, createdAt])
+  @@map("SupportNotes")
+}
+
+model TaskAssignment {
+  id           Int      @id @default(autoincrement())
+  studentId    Int
+  taskId       Int
+  lecturerId   Int
+  lecturerName String   @db.VarChar(200)
+  note         String?  @db.VarChar(500)
+  assignedAt   DateTime
+
+  student  Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  task     IndustryTask @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  lecturer Lecturer     @relation(fields: [lecturerId], references: [id], onDelete: Restrict)
+
+  @@unique([studentId, taskId])
+  @@index([lecturerId])
+  @@index([taskId])
+  @@map("TaskAssignments")
+}
+
+// ---------------------------------------------------------------- interviews
+
+model InterviewQuestion {
+  id               Int     @id @default(autoincrement())
+  stage            String  @db.VarChar(20)
+  careerPathId     Int?
+  parentQuestionId Int?
+  topic            String  @db.VarChar(100)
+  prompt           String  @db.VarChar(500)
+  tip              String  @db.VarChar(500)
+  keywords         String  @db.VarChar(500)
+  sortOrder        Int
+
+  careerPath CareerPath?        @relation(fields: [careerPathId], references: [id], onDelete: Restrict)
+  parent     InterviewQuestion? @relation("FollowUps", fields: [parentQuestionId], references: [id], onDelete: Restrict)
+  followUps  InterviewQuestion[] @relation("FollowUps")
+  answers    InterviewAnswer[]
+
+  @@index([careerPathId])
+  @@index([parentQuestionId])
+  @@index([stage, careerPathId])
+  @@map("InterviewQuestions")
+}
+
+model AiInterviewSession {
+  id              Int       @id @default(autoincrement())
+  studentId       Int
+  stage           String    @db.VarChar(20)
+  targetRole      String    @db.VarChar(150)
+  focusSkills     String    @db.VarChar(500)
+  status          String    @db.VarChar(20)
+  consentedAt     DateTime
+  startedAt       DateTime
+  completedAt     DateTime?
+  feedbackSummary String?   @db.VarChar(2000)
+  strengths       String?   @db.VarChar(2000)
+  improvements    String?   @db.VarChar(2000)
+  createdAt       DateTime  @default(now())
+  createdBy       String?
+  updatedAt       DateTime?
+  updatedBy       String?
+
+  student Student            @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  turns   AiInterviewTurn[]
+  scores  AiInterviewScore[]
+
+  @@index([studentId, startedAt])
+  @@map("AiInterviewSessions")
+}
+
+model AiInterviewTurn {
+  id        Int      @id @default(autoincrement())
+  sessionId Int
+  order     Int
+  speaker   String   @db.VarChar(20)
+  text      String   @db.VarChar(4000)
+  createdAt DateTime
+
+  session AiInterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, order])
+  @@map("AiInterviewTurns")
+}
+
+model AiInterviewScore {
+  id        Int    @id @default(autoincrement())
+  sessionId Int
+  criterion String @db.VarChar(100)
+  score     Int
+  comment   String @db.VarChar(1000)
+
+  session AiInterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, criterion])
+  @@map("AiInterviewScores")
+}
+
+// ---------------------------------------------------------------- industry tasks
+
+model IndustryTask {
+  id               Int       @id @default(autoincrement())
+  companyId        Int
+  authorPartnerId  Int
+  careerPathId     Int
+  title            String    @db.VarChar(150)
+  summary          String    @db.VarChar(500)
+  instructions     String    @db.VarChar(8000)
+  level            String    @db.VarChar(20)
+  situation        String    @db.VarChar(30)
+  estimatedMinutes Int
+  starterCode      String?   @db.VarChar(20000)
+  starterLanguage  String?   @db.VarChar(30)
+  status           String    @db.VarChar(20)
+  reviewedBy       String?   @db.VarChar(200)
+  reviewNote       String?   @db.VarChar(1000)
+  reviewedAt       DateTime?
+  createdAt        DateTime  @default(now())
+  createdBy        String?
+  updatedAt        DateTime?
+  updatedBy        String?
+
+  company            Company                    @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  authorPartner      IndustryPartner            @relation(fields: [authorPartnerId], references: [id], onDelete: Restrict)
+  careerPath         CareerPath                 @relation(fields: [careerPathId], references: [id], onDelete: Restrict)
+  skills             TaskSkill[]
+  checks             TaskCheck[]
+  knowledgeQuestions KnowledgeQuestion[]
+  attempts           TaskAttempt[]
+  knowledgeSubmissions KnowledgeCheckSubmission[]
+  assignments        TaskAssignment[]
+  calendarEvents     CalendarEvent[]
+
+  @@index([authorPartnerId])
+  @@index([careerPathId])
+  @@index([companyId])
+  @@index([status, careerPathId])
+  @@map("IndustryTasks")
+}
+
+model TaskSkill {
+  id      Int @id @default(autoincrement())
+  taskId  Int
+  skillId Int
+
+  task  IndustryTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  skill Skill        @relation(fields: [skillId], references: [id], onDelete: Restrict)
+
+  @@unique([taskId, skillId])
+  @@index([skillId])
+  @@map("TaskSkills")
+}
+
+model TaskCheck {
+  id          Int     @id @default(autoincrement())
+  taskId      Int
+  description String  @db.VarChar(300)
+  pattern     String  @db.VarChar(500)
+  shouldMatch Boolean
+  hint        String? @db.VarChar(500)
+  sortOrder   Int
+
+  task    IndustryTask      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  results TaskCheckResult[]
+
+  @@index([taskId])
+  @@map("TaskChecks")
+}
+
+model KnowledgeQuestion {
+  id        Int    @id @default(autoincrement())
+  taskId    Int
+  prompt    String @db.VarChar(500)
+  sortOrder Int
+
+  task    IndustryTask      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  answers KnowledgeAnswer[]
+
+  @@index([taskId])
+  @@map("KnowledgeQuestions")
+}
+
+// ---------------------------------------------------------------- opportunities
+
+model Vacancy {
+  id              Int       @id @default(autoincrement())
+  companyId       Int
+  authorPartnerId Int
+  careerPathId    Int
+  title           String    @db.VarChar(150)
+  description     String    @db.VarChar(4000)
+  workMode        String    @db.VarChar(20)
+  location        String    @db.VarChar(150)
+  durationMonths  Int
+  closingDate     DateTime  @db.Date
+  status          String    @db.VarChar(20)
+  reviewedBy      String?   @db.VarChar(200)
+  reviewNote      String?   @db.VarChar(1000)
+  reviewedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  createdBy       String?
+  updatedAt       DateTime?
+  updatedBy       String?
+
+  company        Company                 @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  authorPartner  IndustryPartner         @relation(fields: [authorPartnerId], references: [id], onDelete: Restrict)
+  careerPath     CareerPath              @relation(fields: [careerPathId], references: [id], onDelete: Restrict)
+  skills         VacancySkill[]
+  applications   InternshipApplication[]
+  calendarEvents CalendarEvent[]
+
+  @@index([authorPartnerId])
+  @@index([careerPathId])
+  @@index([companyId])
+  @@index([status, careerPathId])
+  @@map("Vacancies")
+}
+
+model VacancySkill {
+  id         Int     @id @default(autoincrement())
+  vacancyId  Int
+  skillId    Int
+  isRequired Boolean
+
+  vacancy Vacancy @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+  skill   Skill   @relation(fields: [skillId], references: [id], onDelete: Restrict)
+
+  @@unique([vacancyId, skillId])
+  @@index([skillId])
+  @@map("VacancySkills")
+}
+
+model InternshipApplication {
+  id                       Int       @id @default(autoincrement())
+  vacancyId                Int
+  studentId                Int
+  coverNote                String    @db.VarChar(2000)
+  submittedAt              DateTime
+  matchPercentAtSubmission Int
+  status                   String    @db.VarChar(30)
+  statusChangedAt          DateTime
+  createdAt                DateTime  @default(now())
+  createdBy                String?
+  updatedAt                DateTime?
+  updatedBy                String?
+
+  vacancy Vacancy @relation(fields: [vacancyId], references: [id], onDelete: Restrict)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([vacancyId, studentId])
+  @@index([studentId])
+  @@map("InternshipApplications")
+}
+
+// ---------------------------------------------------------------- calendar and events
+
+model CalendarEvent {
+  id             Int       @id @default(autoincrement())
+  title          String    @db.VarChar(150)
+  description    String?   @db.VarChar(2000)
+  type           String    @db.VarChar(30)
+  audience       String    @db.VarChar(20)
+  startDate      DateTime  @db.Date
+  endDate        DateTime  @db.Date
+  location       String?   @db.VarChar(150)
+  careerPathId   Int?
+  industryTaskId Int?
+  vacancyId      Int?
+  createdAt      DateTime  @default(now())
+  createdBy      String?
+  updatedAt      DateTime?
+  updatedBy      String?
+
+  careerPath    CareerPath?    @relation(fields: [careerPathId], references: [id], onDelete: Restrict)
+  industryTask  IndustryTask?  @relation(fields: [industryTaskId], references: [id], onDelete: Restrict)
+  vacancy       Vacancy?       @relation(fields: [vacancyId], references: [id], onDelete: Restrict)
+  venueBookings VenueBooking[]
+
+  @@index([careerPathId])
+  @@index([industryTaskId])
+  @@index([vacancyId])
+  @@index([startDate, endDate])
+  @@map("CalendarEvents")
+}
+
+model IndustryEvent {
+  id                   Int       @id @default(autoincrement())
+  companyId            Int
+  authorPartnerId      Int
+  title                String    @db.VarChar(150)
+  description          String    @db.VarChar(4000)
+  format               String    @db.VarChar(20)
+  startDate            DateTime  @db.Date
+  endDate              DateTime  @db.Date
+  location             String    @db.VarChar(150)
+  capacity             Int
+  registrationClosesOn DateTime  @db.Date
+  minTeamSize          Int?
+  maxTeamSize          Int?
+  status               String    @db.VarChar(20)
+  reviewedBy           String?   @db.VarChar(200)
+  reviewNote           String?   @db.VarChar(1000)
+  reviewedAt           DateTime?
+  createdAt            DateTime  @default(now())
+  createdBy            String?
+  updatedAt            DateTime?
+  updatedBy            String?
+
+  company       Company             @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  authorPartner IndustryPartner     @relation(fields: [authorPartnerId], references: [id], onDelete: Restrict)
+  registrations EventRegistration[]
+  teams         EventTeam[]
+  venueBookings VenueBooking[]
+
+  @@index([authorPartnerId])
+  @@index([companyId])
+  @@index([status, startDate])
+  @@map("IndustryEvents")
+}
+
+model EventTeam {
+  id               Int      @id @default(autoincrement())
+  eventId          Int
+  name             String   @db.VarChar(60)
+  joinCode         String   @db.VarChar(10)
+  captainStudentId Int
+  createdAt        DateTime
+
+  event   IndustryEvent       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  members EventRegistration[]
+
+  @@unique([eventId, joinCode])
+  @@map("EventTeams")
+}
+
+model EventRegistration {
+  id                  Int       @id @default(autoincrement())
+  eventId             Int
+  studentId           Int
+  registeredAt        DateTime
+  teamId              Int?
+  attended            Boolean   @default(false)
+  certificateCode     String?   @unique @db.VarChar(20)
+  certificateIssuedAt DateTime?
+
+  event   IndustryEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  student Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  team    EventTeam?    @relation(fields: [teamId], references: [id], onDelete: NoAction)
+
+  @@unique([eventId, studentId])
+  @@index([studentId])
+  @@index([teamId])
+  @@map("EventRegistrations")
+}
+
+// ---------------------------------------------------------------- venues
+
+model Venue {
+  id         Int       @id @default(autoincrement())
+  code       String    @unique @db.VarChar(20)
+  name       String    @db.VarChar(120)
+  building   String    @db.VarChar(120)
+  type       String    @db.VarChar(20)
+  capacity   Int
+  facilities String?   @db.VarChar(300)
+  isActive   Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+  createdBy  String?
+  updatedAt  DateTime?
+  updatedBy  String?
+
+  bookings VenueBooking[]
+
+  @@map("Venues")
+}
+
+model VenueBooking {
+  id              Int       @id @default(autoincrement())
+  venueId         Int
+  purpose         String    @db.VarChar(20)
+  title           String    @db.VarChar(150)
+  date            DateTime  @db.Date
+  startTime       DateTime  @db.Time(0)
+  endTime         DateTime  @db.Time(0)
+  programme       String?   @db.VarChar(150)
+  academicYear    Int?
+  industryEventId Int?
+  calendarEventId Int?
+  attendees       Int
+  note            String?   @db.VarChar(500)
+  bookedByName    String    @db.VarChar(200)
+  createdAt       DateTime  @default(now())
+  createdBy       String?
+  updatedAt       DateTime?
+  updatedBy       String?
+
+  venue         Venue          @relation(fields: [venueId], references: [id], onDelete: Restrict)
+  industryEvent IndustryEvent? @relation(fields: [industryEventId], references: [id], onDelete: Cascade)
+  calendarEvent CalendarEvent? @relation(fields: [calendarEventId], references: [id], onDelete: Cascade)
+
+  @@index([calendarEventId])
+  @@index([industryEventId])
+  @@index([venueId, date])
+  @@index([programme, academicYear, date])
+  @@map("VenueBookings")
+}
+
+// ---------------------------------------------------------------- notifications and accountability
+
+model Notification {
+  id              Int       @id @default(autoincrement())
+  recipientUserId String    @db.VarChar(450)
+  kind            String    @db.VarChar(30)
+  title           String    @db.VarChar(150)
+  body            String    @db.VarChar(500)
+  link            String?   @db.VarChar(200)
+  createdAt       DateTime
+  readAt          DateTime?
+  emailHandledAt  DateTime?
+
+  recipient User @relation(fields: [recipientUserId], references: [id], onDelete: Cascade)
+
+  @@index([recipientUserId, readAt, createdAt])
+  @@index([emailHandledAt, createdAt])
+  @@map("Notifications")
+}
+
+model EmailPreference {
+  userId               String    @id @db.VarChar(450)
+  notificationsByEmail Boolean   @default(true)
+  weeklyDigestByEmail  Boolean   @default(true)
+  lastDigestSentAt     DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("EmailPreferences")
+}
+
+model Announcement {
+  id             Int      @id @default(autoincrement())
+  audience       String   @db.VarChar(20)
+  title          String   @db.VarChar(150)
+  message        String   @db.VarChar(500)
+  sentByName     String   @db.VarChar(200)
+  sentAt         DateTime
+  recipientCount Int
+
+  @@index([sentAt])
+  @@map("Announcements")
+}
+
+/// Append-only: no foreign key to the actor, so entries outlive accounts that are removed.
+model AuditEntry {
+  id          Int      @id @default(autoincrement())
+  at          DateTime
+  actorUserId String?  @db.VarChar(450)
+  actorName   String   @db.VarChar(200)
+  actorRole   String?  @db.VarChar(20)
+  category    String   @db.VarChar(20)
+  action      String   @db.VarChar(60)
+  summary     String   @db.VarChar(500)
+  subjectType String?  @db.VarChar(40)
+  subjectId   String?  @db.VarChar(256)
+
+  @@index([at])
+  @@index([category, at])
+  @@map("AuditEntries")
+}

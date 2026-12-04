@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 
 /** The development inbox: the API (Email:Mode=File) writes each e-mail here as an .eml file. Tests run from web/. */
-const MAIL_DIR = path.resolve(process.cwd(), '../src/NSBM.ICU.API/App_Data/mail')
+const MAIL_DIR = path.resolve(process.cwd(), '../server/App_Data/mail')
 
 /** Decodes quoted-printable text (soft line breaks and =XX bytes) when the message says it uses it; plain 8-bit text is left alone. */
 const decode = (source: string) => !/Content-Transfer-Encoding:\s*quoted-printable/i.test(source) ? source : source

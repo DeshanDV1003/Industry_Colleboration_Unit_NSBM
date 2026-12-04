@@ -1,0 +1,100 @@
+{
+  "venues": [
+    {
+      "code": "LH-101",
+      "name": "Lecture Hall 101",
+      "building": "Faculty of Computing",
+      "type": "LectureHall",
+      "capacity": 120,
+      "facilities": "Projector, microphones"
+    },
+    {
+      "code": "LH-102",
+      "name": "Lecture Hall 102",
+      "building": "Faculty of Computing",
+      "type": "LectureHall",
+      "capacity": 80,
+      "facilities": "Projector"
+    },
+    {
+      "code": "LH-201",
+      "name": "Lecture Hall 201",
+      "building": "Faculty of Business",
+      "type": "LectureHall",
+      "capacity": 150,
+      "facilities": "Projector, lecture capture"
+    },
+    {
+      "code": "LAB-01",
+      "name": "Computer Lab 01",
+      "building": "Faculty of Computing",
+      "type": "ComputerLab",
+      "capacity": 60,
+      "facilities": "60 workstations, projector"
+    },
+    {
+      "code": "LAB-02",
+      "name": "Computer Lab 02",
+      "building": "Faculty of Computing",
+      "type": "ComputerLab",
+      "capacity": 40,
+      "facilities": "40 workstations"
+    },
+    {
+      "code": "AUD-01",
+      "name": "Main Auditorium",
+      "building": "Main Building",
+      "type": "Auditorium",
+      "capacity": 500,
+      "facilities": "Stage, sound system, live stream"
+    },
+    {
+      "code": "EH-01",
+      "name": "Innovation Event Hall",
+      "building": "Main Building",
+      "type": "EventHall",
+      "capacity": 200,
+      "facilities": "Movable seating, sound system, Wi-Fi"
+    }
+  ],
+  "lectures": [
+    {
+      "venueCode": "LH-101",
+      "title": "Software Architecture",
+      "programme": "BSc (Hons) Software Engineering",
+      "academicYear": 3,
+      "dayOffset": 0,
+      "start": "09:00:00",
+      "end": "11:00:00"
+    },
+    {
+      "venueCode": "LAB-01",
+      "title": "Cloud Computing (practical)",
+      "programme": "BSc (Hons) Software Engineering",
+      "academicYear": 3,
+      "dayOffset": 2,
+      "start": "13:00:00",
+      "end": "15:00:00"
+    },
+    {
+      "venueCode": "LH-102",
+      "title": "Data Structures and Algorithms",
+      "programme": "BSc (Hons) Software Engineering",
+      "academicYear": 2,
+      "dayOffset": 1,
+      "start": "10:00:00",
+      "end": "12:00:00"
+    },
+    {
+      "venueCode": "LH-102",
+      "title": "Machine Learning",
+      "programme": "BSc (Hons) Computer Science",
+      "academicYear": 3,
+      "dayOffset": 3,
+      "start": "09:00:00",
+      "end": "11:00:00"
+    }
+  ],
+  "mainEventHall": "EH-01",
+  "lectureWeeks": 4
+}

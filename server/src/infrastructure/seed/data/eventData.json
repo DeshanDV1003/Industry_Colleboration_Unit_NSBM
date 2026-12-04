@@ -1,0 +1,113 @@
+{
+  "events": [
+    {
+      "key": "green-hack",
+      "company": "Serendib Software Labs",
+      "authorEmail": "partner2@nsbm.demo",
+      "format": "Hackathon",
+      "title": "Green Hack 48: build for sustainability",
+      "description": "A 48-hour hackathon to build a working prototype that helps a Sri Lankan community use less energy, water or paper. Serendib engineers mentor every team, and the top three teams present to the company's product leads.",
+      "location": "NSBM Innovation Hub",
+      "startsInDays": 20,
+      "days": 2,
+      "registrationClosesInDays": 15,
+      "capacity": 60,
+      "minTeam": 2,
+      "maxTeam": 4,
+      "approved": true,
+      "registeredStudentNos": [
+        "DEMO-002",
+        "DEMO-003"
+      ],
+      "teams": [
+        {
+          "name": "Green Byte",
+          "captainStudentNo": "DEMO-002",
+          "memberStudentNos": [
+            "DEMO-003"
+          ]
+        }
+      ],
+      "attendedStudentNos": [],
+      "certificatesIssued": false
+    },
+    {
+      "key": "testing-talk",
+      "company": "Ceylon QualityFirst",
+      "authorEmail": "partner3@nsbm.demo",
+      "format": "TechTalk",
+      "title": "Tech talk: how we test a banking app before every release",
+      "description": "Ceylon QualityFirst's QA lead walks through a real release checklist: risk-based test planning, automation in CI and what still needs a human tester. Q&A at the end.",
+      "location": "Online (link sent after registration)",
+      "startsInDays": 6,
+      "days": 1,
+      "registrationClosesInDays": 5,
+      "capacity": 150,
+      "minTeam": null,
+      "maxTeam": null,
+      "approved": true,
+      "registeredStudentNos": [
+        "DEMO-002"
+      ],
+      "teams": [],
+      "attendedStudentNos": [],
+      "certificatesIssued": false
+    },
+    {
+      "key": "container-workshop",
+      "company": "Lanka CloudWorks (Pvt) Ltd",
+      "authorEmail": "partner@nsbm.demo",
+      "format": "Workshop",
+      "title": "Hands-on workshop: deploy your first container",
+      "description": "Bring a laptop. Package a small Node.js API in a container, run it locally, then deploy it to a practice cloud account with a Lanka CloudWorks engineer.",
+      "location": "Faculty of Computing, Lab 2",
+      "startsInDays": 30,
+      "days": 1,
+      "registrationClosesInDays": 27,
+      "capacity": 30,
+      "minTeam": null,
+      "maxTeam": null,
+      "approved": false,
+      "registeredStudentNos": [],
+      "teams": [],
+      "attendedStudentNos": [],
+      "certificatesIssued": false
+    },
+    {
+      "key": "bug-bash",
+      "company": "Ceylon QualityFirst",
+      "authorEmail": "partner3@nsbm.demo",
+      "format": "Challenge",
+      "title": "Bug Bash Challenge: find the most bugs in a practice shop",
+      "description": "Teams explore a deliberately buggy online shop and report as many clear, reproducible bugs as they can in three hours.",
+      "location": "Faculty of Computing, Lab 1",
+      "startsInDays": -21,
+      "days": 1,
+      "registrationClosesInDays": -23,
+      "capacity": 40,
+      "minTeam": 2,
+      "maxTeam": 3,
+      "approved": true,
+      "registeredStudentNos": [
+        "DEMO-001",
+        "DEMO-002",
+        "DEMO-004"
+      ],
+      "teams": [
+        {
+          "name": "Null Pointers",
+          "captainStudentNo": "DEMO-001",
+          "memberStudentNos": [
+            "DEMO-004"
+          ]
+        }
+      ],
+      "attendedStudentNos": [
+        "DEMO-001",
+        "DEMO-002",
+        "DEMO-004"
+      ],
+      "certificatesIssued": true
+    }
+  ]
+}

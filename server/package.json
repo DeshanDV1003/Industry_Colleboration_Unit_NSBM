@@ -1,0 +1,42 @@
+{
+  "name": "nsbm-icu-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NSBM Industry Collaboration Unit platform API (Node.js, Fastify, Prisma, PostgreSQL)",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "node dist/main.js",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:dev": "tsx scripts/dev-database.ts",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate deploy",
+    "prisma:migrate:dev": "prisma migrate dev"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
+    "@fastify/cors": "^11.4.3",
+    "@fastify/helmet": "^13.2.0",
+    "@fastify/rate-limit": "^11.3.0",
+    "@prisma/client": "^6.19.3",
+    "exceljs": "^4.4.0",
+    "fastify": "^5.12.8",
+    "jose": "^6.2.19",
+    "nodemailer": "^10.6.3",
+    "prisma": "^6.19.3",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/nodemailer": "^8.0.2",
+    "embedded-postgres": "^17.12.0-beta.19",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
