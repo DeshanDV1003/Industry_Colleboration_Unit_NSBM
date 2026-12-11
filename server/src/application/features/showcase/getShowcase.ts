@@ -1,6 +1,7 @@
 import { addDays, dateOnlyOf, formatDateOnly } from '../../../shared/dates.js'
 import { compareText } from '../../../shared/text.js'
 import type { AppContext, Db } from '../../common/interfaces.js'
+import { PublicCacheKeys } from '../../common/cacheKeys.js'
 import type { ShowcaseDto, ShowcaseEventDto, ShowcaseProfileDto } from './showcaseDtos.js'
 
 const InternshipsShown = 6
@@ -13,6 +14,11 @@ const ProfilesShown = 6
  * ("Everyone") Unit events, aggregate counts, and profile cards students chose to share.
  */
 export async function getShowcase(ctx: AppContext): Promise<ShowcaseDto> {
+  // The busiest public page: built at most once a minute (and again after any change on the platform).
+  return ctx.cache.getOrSet(PublicCacheKeys.showcase, 60, () => buildShowcase(ctx))
+}
+
+async function buildShowcase(ctx: AppContext): Promise<ShowcaseDto> {
   const db = ctx.db
   const today = dateOnlyOf(ctx.clock.utcNow())
   const openWhere = { status: 'Approved', closingDate: { gte: today } }

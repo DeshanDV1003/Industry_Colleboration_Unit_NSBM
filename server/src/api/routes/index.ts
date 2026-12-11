@@ -19,8 +19,10 @@ import { planningRoutes } from './planning.js'
 import { practiceRoutes } from './practice.js'
 import { recordRoutes } from './records.js'
 import { reportRoutes } from './reports.js'
+import { sessionRoutes } from './sessions.js'
 import { showcaseRoutes } from './showcase.js'
 import { studentRoutes } from './student.js'
+import { systemRoutes } from './system.js'
 import { userRoutes } from './users.js'
 import { vacancyRoutes } from './vacancies.js'
 import { venueRoutes } from './venues.js'
@@ -47,8 +49,10 @@ export function registerRoutes(app: FastifyInstance, services: AppServices): voi
     practiceRoutes,
     recordRoutes,
     reportRoutes,
+    sessionRoutes,
     showcaseRoutes,
     studentRoutes,
+    systemRoutes,
     userRoutes,
     vacancyRoutes,
     venueRoutes,

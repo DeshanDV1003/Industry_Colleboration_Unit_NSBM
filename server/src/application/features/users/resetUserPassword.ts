@@ -22,4 +22,5 @@ export async function resetUserPassword(ctx: AppContext, command: ResetUserPassw
   await notifySecurity(ctx.db, command.userId, 'Your password was reset',
     'The Unit admin set a temporary password for your account. If you did not ask for this, contact the Industry Collaboration Unit.')
   await ctx.identity.resetPassword(command.userId, command.newPassword!)
+  await ctx.sessions.revokeAll(command.userId, 'password-reset-by-admin')
 }

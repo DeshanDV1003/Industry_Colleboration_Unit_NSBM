@@ -13,9 +13,24 @@ type Data = Record<string, unknown>
 const stampCreate = (data: Data, now: Date, actor: string): Data => ({ ...data, createdAt: data.createdAt ?? now, createdBy: data.createdBy ?? actor })
 const stampUpdate = (data: Data, now: Date, actor: string): Data => ({ ...data, updatedAt: now, updatedBy: actor })
 
-export function createPrismaClient(databaseUrl: string) {
+/** onQuery receives every query's duration in milliseconds (for performance monitoring). */
+export function createPrismaClient(databaseUrl: string, onQuery?: (ms: number) => void) {
   const base = new PrismaClient({ datasourceUrl: databaseUrl })
-  return base.$extends({
+  const timed = base.$extends({
+    name: 'query-timing',
+    query: {
+      async $allOperations({ args, query }) {
+        if (!onQuery) return query(args)
+        const started = performance.now()
+        try {
+          return await query(args)
+        } finally {
+          onQuery(performance.now() - started)
+        }
+      },
+    },
+  })
+  return timed.$extends({
     name: 'auditable-stamps',
     query: {
       $allModels: {

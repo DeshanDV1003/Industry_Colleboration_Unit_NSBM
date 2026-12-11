@@ -30,6 +30,9 @@ services:
       DATABASE_URL: "postgresql://icu:${DB_PASSWORD}@db:5432/nsbm_icu?schema=public"
       Jwt__Secret: ${JWT_SECRET:?Set JWT_SECRET in .env}
       Demo__Enabled: ${DEMO_MODE:-false}
+      Session__IdleMinutes: ${SESSION_IDLE_MINUTES:-30}
+      Session__AbsoluteMinutes: ${SESSION_ABSOLUTE_MINUTES:-480}
+      Monitoring__MetricsToken: ${METRICS_TOKEN:-}
       # The web container serves the app and proxies /api, so browser requests are same-origin.
       ServeWebOnSameOrigin: "true"
       # Trust X-Forwarded-For only from containers on this network (the nginx in front).

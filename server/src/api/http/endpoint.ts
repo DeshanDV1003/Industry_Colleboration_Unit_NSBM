@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
-import type { AppContext, CurrentUser } from '../../application/common/interfaces.js'
+import { createHash } from 'node:crypto'
+import type { AppContext, CurrentUser, RequestInfo } from '../../application/common/interfaces.js'
 import type { ReportFile } from '../../application/common/reports/reportTable.js'
 import { createContext, type AppServices } from '../composition.js'
 import { requestScope } from '../../infrastructure/requestScope.js'
@@ -18,7 +19,14 @@ export interface EndpointOptions {
   /** 200 with the result as JSON (default), 201, 202 or 204 with no body. */
   status?: 200 | 201 | 202 | 204
   /** Named rate-limit policy for anonymous forms. */
-  rateLimit?: 'PublicForms' | 'PasswordReset'
+  rateLimit?: 'PublicForms' | 'PasswordReset' | 'SignIn'
+  /**
+   * For anonymous GETs of public data only: browsers and proxies may keep the answer this many seconds, and an ETag
+   * lets them revalidate cheaply. Everything else is sent with Cache-Control: no-store.
+   */
+  publicCacheSeconds?: number
+  /** Writes the response itself (e.g. sign-in, which also sets cookies). Defaults to JSON with the status. */
+  respond?: (reply: FastifyReply, result: never, services: AppServices) => FastifyReply
   /**
    * Writes run in one database transaction, so a change, its notifications and its audit entry commit together.
    * Set false for endpoints that wait on slow outside services (the AI interviewer) and manage their own saves.
@@ -32,10 +40,23 @@ export class FileResult {
   constructor(readonly file: ReportFile) {}
 }
 
-const RateLimits = {
+const rateLimits = (services: AppServices) => ({
   PublicForms: { max: 5, timeWindow: 60_000 },
   PasswordReset: { max: 10, timeWindow: 5 * 60_000 },
-} as const
+  // Per address *and* e-mail: on a campus network hundreds of people share one public address, so a per-address
+  // limit would block a whole lecture hall. Each account is further protected by the lockout after failed sign-ins.
+  SignIn: {
+    max: services.settings.security.signInRateLimitPerMinute, timeWindow: 60_000,
+    keyGenerator: (request: FastifyRequest) => `${request.ip}|${String((request.body as { email?: unknown } | undefined)?.email ?? '').trim().toLowerCase()}`,
+  },
+})
+
+/** Where a request came from, for audit entries and session records. */
+export const requestInfoOf = (request: FastifyRequest): RequestInfo => ({
+  ipAddress: request.ip ?? null,
+  userAgent: (request.headers['user-agent'] as string | undefined) ?? null,
+  requestId: request.id ?? null,
+})
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -43,6 +64,7 @@ declare module 'fastify' {
   }
   interface FastifyContextConfig {
     access?: Access
+    publicCacheSeconds?: number
   }
 }
 
@@ -53,20 +75,26 @@ export function endpoint(app: FastifyInstance, services: AppServices, options: E
   app.route({
     method: options.method,
     url: ApiPrefix + options.url,
-    config: { access: options.access, ...(options.rateLimit ? { rateLimit: RateLimits[options.rateLimit] } : {}) },
+    config: {
+      access: options.access,
+      publicCacheSeconds: options.method === 'GET' && options.access === 'anonymous' ? options.publicCacheSeconds : undefined,
+      ...(options.rateLimit ? { rateLimit: rateLimits(services)[options.rateLimit] } : {}),
+    },
     handler: async (request: FastifyRequest, reply: FastifyReply) => {
       const user = request.currentUser
-      const run = (db: AppContext['db']) => options.handler(createContext(services, db, user), request)
+      const info = requestInfoOf(request)
+      const run = (db: AppContext['db']) => options.handler(createContext(services, db, user, info), request)
       const result = await requestScope.run({ userId: user.userId }, () =>
         useTransaction
           ? services.prisma.$transaction((tx) => run(tx as unknown as AppContext['db']), { timeout: 60_000, maxWait: 10_000 })
           : run(services.prisma as unknown as AppContext['db']))
-      return send(reply, options.status ?? 200, result)
+      if (options.respond) return options.respond(reply, result as never, services)
+      return send(request, reply, options.status ?? 200, result)
     },
   })
 }
 
-function send(reply: FastifyReply, status: number, result: unknown): FastifyReply {
+function send(request: FastifyRequest, reply: FastifyReply, status: number, result: unknown): FastifyReply {
   if (result instanceof FileResult) {
     const { fileName, contentType, content } = result.file
     return reply.status(200).type(contentType)
@@ -74,5 +102,12 @@ function send(reply: FastifyReply, status: number, result: unknown): FastifyRepl
       .send(content)
   }
   if (status === 204 || status === 202 || (status === 201 && result === undefined)) return reply.status(status).send()
-  return reply.status(status).type('application/json; charset=utf-8').send(toJson(result))
+  const body = toJson(result)
+  const cacheSeconds = (request.routeOptions.config as { publicCacheSeconds?: number }).publicCacheSeconds
+  if (cacheSeconds && status === 200) {
+    const etag = `W/"${createHash('sha1').update(body).digest('base64url')}"`
+    reply.header('cache-control', `public, max-age=${cacheSeconds}`).header('etag', etag)
+    if (request.headers['if-none-match'] === etag) return reply.status(304).send()
+  }
+  return reply.status(status).type('application/json; charset=utf-8').send(body)
 }

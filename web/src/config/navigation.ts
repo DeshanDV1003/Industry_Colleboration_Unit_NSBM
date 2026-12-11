@@ -1,5 +1,5 @@
 import {
-  Award, BadgeCheck, FileBarChart, LineChart, ScrollText, Building2, CalendarClock, Megaphone, BarChart3, Bot, Inbox, Trophy, CalendarDays, CalendarHeart, BookOpenCheck, Briefcase, CalendarCheck, ClipboardCheck, Compass, FileText, FolderKanban,
+  Activity, Award, BadgeCheck, FileBarChart, LineChart, ScrollText, Building2, CalendarClock, Megaphone, BarChart3, Bot, Inbox, Trophy, CalendarDays, CalendarHeart, BookOpenCheck, Briefcase, CalendarCheck, ClipboardCheck, Compass, FileText, FolderKanban,
   Gauge, LayoutDashboard, ListChecks, Map, MessagesSquare, Mic, NotebookPen, Settings, ShieldCheck, Target,
   UserCog, UserSearch, Users, Wrench, type LucideIcon,
 } from 'lucide-react'
@@ -114,6 +114,7 @@ export const NAVIGATION: Record<Role, NavSection[]> = {
         analytics,
         reports,
         { label: 'Audit log', to: '/audit', icon: ScrollText, ready: true },
+        { label: 'System health', to: '/system-health', icon: Activity, ready: true },
         { label: 'Research overview', to: '/research', icon: BarChart3, ready: true },
         { label: 'Settings', to: '/settings', icon: Settings, ready: true },
       ],

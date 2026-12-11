@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { FileUp, KeyRound, Pencil, Plus, Search, UserCheck, UserX, Users } from 'lucide-react'
+import { FileUp, KeyRound, LogOut, Pencil, Plus, Search, UserCheck, UserX, Users } from 'lucide-react'
 import { toast } from '@/components/feedback/toast'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Badge } from '@/components/ui/Badge'
@@ -13,7 +13,7 @@ import { ROLES, ROLE_META, type Role } from '@/config/roles'
 import { cn } from '@/lib/cn'
 import { getErrorMessage } from '@/lib/http'
 import { useSession } from '@/stores/authStore'
-import { useSetUserActive, useUsers } from '../api/usersApi'
+import { useSetUserActive, useSignOutEverywhere, useUsers } from '../api/usersApi'
 import { ImportStudentsDialog } from '../components/ImportStudentsDialog'
 import { ResetPasswordDialog } from '../components/ResetPasswordDialog'
 import { UserFormDialog } from '../components/UserFormDialog'
@@ -31,6 +31,7 @@ export default function UsersPage() {
   const myId = useSession()?.userId
   const { data: users, isLoading, isError, error } = useUsers()
   const setActive = useSetUserActive()
+  const signOutEverywhere = useSignOutEverywhere()
   const [role, setRole] = useState<RoleFilter>('All')
   const [search, setSearch] = useState('')
   const [open, setOpen] = useState<Open | null>(null)
@@ -48,6 +49,11 @@ export default function UsersPage() {
 
   const toggleActive = (u: UserSummary) => setActive.mutate({ userId: u.userId, active: !u.isActive }, {
     onSuccess: () => toast.success(u.isActive ? `${u.fullName} can no longer sign in.` : `${u.fullName} can sign in again.`),
+    onError: (e) => toast.error(getErrorMessage(e)),
+  })
+
+  const signOut = (u: UserSummary) => signOutEverywhere.mutate(u.userId, {
+    onSuccess: (r) => toast.success(r.signedOut === 0 ? `${u.fullName} was not signed in anywhere.` : `${u.fullName} was signed out of ${r.signedOut} session${r.signedOut === 1 ? '' : 's'}.`),
     onError: (e) => toast.error(getErrorMessage(e)),
   })
 
@@ -98,6 +104,12 @@ export default function UsersPage() {
                   <td className="whitespace-nowrap px-5 py-3 text-right">
                     <Button size="sm" variant="ghost" aria-label={`Edit ${u.fullName}`} onClick={() => setOpen({ kind: 'edit', userId: u.userId })}><Pencil className="size-4" /></Button>
                     <Button size="sm" variant="ghost" aria-label={`Reset password for ${u.fullName}`} onClick={() => setOpen({ kind: 'reset', user: u })}><KeyRound className="size-4" /></Button>
+                    {u.userId !== myId && u.isActive && (
+                      <Button size="sm" variant="ghost" aria-label={`Sign ${u.fullName} out everywhere`} title="Sign out everywhere"
+                        loading={signOutEverywhere.isPending && signOutEverywhere.variables === u.userId} onClick={() => signOut(u)}>
+                        <LogOut className="size-4" />
+                      </Button>
+                    )}
                     {u.userId !== myId && (
                       <Button size="sm" variant="ghost" className={u.isActive ? 'text-danger' : undefined}
                         aria-label={`${u.isActive ? 'Deactivate' : 'Reactivate'} ${u.fullName}`}

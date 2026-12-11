@@ -13,6 +13,7 @@ const usersApi = {
   update: ({ userId, role, profile }: { userId: string; role: Role; profile: UserProfile }) => http.put(`/users/${userId}`, { role, profile }),
   setActive: ({ userId, active }: { userId: string; active: boolean }) => http.post(`/users/${userId}/${active ? 'activate' : 'deactivate'}`),
   resetPassword: ({ userId, newPassword }: { userId: string; newPassword: string }) => http.post(`/users/${userId}/reset-password`, { newPassword }),
+  signOutEverywhere: (userId: string) => http.delete<{ signedOut: number }>(`/users/${userId}/sessions`).then((r) => r.data),
   importStudents: (body: { csv: string; temporaryPassword: string }) =>
     http.post<StudentImportResult>('/users/import-students', body).then((r) => r.data),
 }
@@ -40,3 +41,4 @@ export const useUpdateUser = () => useUsersMutation(usersApi.update)
 export const useSetUserActive = () => useUsersMutation(usersApi.setActive)
 export const useImportStudents = () => useUsersMutation(usersApi.importStudents)
 export const useResetPassword = () => useMutation({ mutationFn: usersApi.resetPassword })
+export const useSignOutEverywhere = () => useMutation({ mutationFn: usersApi.signOutEverywhere })

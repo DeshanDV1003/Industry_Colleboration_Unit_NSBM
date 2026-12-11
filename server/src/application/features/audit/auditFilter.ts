@@ -24,7 +24,7 @@ export function auditWhere(filter: AuditFilter): Prisma.AuditEntryWhereInput {
   const term = filter.search?.trim()
   if (term) {
     const contains = { contains: term, mode: 'insensitive' as const }
-    where.OR = [{ actorName: contains }, { summary: contains }, { action: contains }, { subjectId: contains }]
+    where.OR = [{ actorName: contains }, { summary: contains }, { action: contains }, { subjectId: contains }, { ipAddress: contains }]
   }
   return where
 }

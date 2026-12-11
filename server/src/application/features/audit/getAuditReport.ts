@@ -6,7 +6,7 @@ import { auditFilterRules, auditOrder, auditWhere, type AuditFilter } from './au
 
 export const MaxRows = 10_000
 
-const Columns = [col('Date (UTC)', 'Date'), col('Time (UTC)', 'Time'), col('Who'), col('Role'), col('Area'), col('Action'), col('What happened')]
+const Columns = [col('Date (UTC)', 'Date'), col('Time (UTC)', 'Time'), col('Who'), col('Role'), col('Area'), col('Action'), col('What happened'), col('IP address')]
 
 const validate = validator<{ filter: AuditFilter }>((r) => r.child('Filter', (x) => x.filter, auditFilterRules))
 
@@ -15,7 +15,7 @@ export async function getAuditReport(ctx: AppContext, filter: AuditFilter): Prom
   await validate({ filter })
   const entries = await ctx.db.auditEntry.findMany({ where: auditWhere(filter), orderBy: auditOrder, take: MaxRows + 1 })
   const capped = entries.length > MaxRows
-  const rows = entries.slice(0, MaxRows).map((e) => [dateCell(dateOnlyOf(e.at)), timeCell(e.at), e.actorName, e.actorRole, e.category, e.action, e.summary])
+  const rows = entries.slice(0, MaxRows).map((e) => [dateCell(dateOnlyOf(e.at)), timeCell(e.at), e.actorName, e.actorRole, e.category, e.action, e.summary, e.ipAddress])
   const scope: string[] = []
   if (filter.category) scope.push(filter.category)
   if (filter.from) scope.push(`from ${formatDayMonthYear(filter.from)}`)

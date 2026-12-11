@@ -11,7 +11,7 @@ import { BarList } from '../components/BarList'
 import { ChartCard, DataTable } from '../components/ChartCard'
 import { LineChart } from '../components/LineChart'
 import { PipelineBars } from '../components/PipelineBars'
-import { StatTile } from '../components/StatTile'
+import { StatTile } from '@/components/ui/StatTile'
 import { PERIODS, PIPELINE_STAGES, SERIES, SINGLE, formatDay, percent } from '../config'
 
 /** Trends for the Unit head and lecturers. Counts and averages over groups only; nothing ranks a student. */

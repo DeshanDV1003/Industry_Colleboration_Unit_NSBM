@@ -7,8 +7,9 @@ export interface LoginRequest {
 
 /** Mirrors Features/Auth/Dtos/AuthResponseDto. */
 export interface AuthResponse {
-  accessToken: string
+  sessionId: string
   expiresAt: string
+  idleMinutes: number
   userId: string
   email: string
   fullName: string

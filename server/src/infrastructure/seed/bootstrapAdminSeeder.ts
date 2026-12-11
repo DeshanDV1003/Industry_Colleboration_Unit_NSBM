@@ -1,7 +1,7 @@
 import type { Db } from '../../application/common/interfaces.js'
 import type { Settings } from '../../config/settings.js'
 import { Roles } from '../../domain/roles.js'
-import { PrismaIdentityService } from '../identity/identityService.js'
+import { accountCreationSettings, PrismaIdentityService } from '../identity/identityService.js'
 import type { Logger } from '../logger.js'
 
 const fallback = (value: string, other: string) => (value.trim().length === 0 ? other : value.trim())
@@ -17,7 +17,7 @@ export async function seedBootstrapAdmin(db: Db, bootstrap: Settings['bootstrap'
     return
   }
   const email = bootstrap.adminEmail.trim().toLowerCase()
-  const identity = new PrismaIdentityService(db, { demoEnabled: false, tokenSecret: 'bootstrap', resetLinkValidMinutes: 60 })
+  const identity = new PrismaIdentityService(db, accountCreationSettings(false))
   await identity.createAccount(
     { role: Roles.Admin, email, firstName: fallback(bootstrap.adminFirstName, 'Unit'), lastName: fallback(bootstrap.adminLastName, 'Admin'), password: bootstrap.adminPassword },
     { kind: 'Admin', data: { designation: bootstrap.adminDesignation } },

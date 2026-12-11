@@ -27,4 +27,6 @@ export async function changePassword(ctx: AppContext, command: ChangePasswordCom
   await notifySecurity(ctx.db, userId, 'Your password was changed',
     'The password for your account was just changed. If this was not you, contact the Industry Collaboration Unit straight away.')
   await ctx.identity.changePassword(userId, command.currentPassword!, command.newPassword!)
+  // Anyone else signed in to this account is signed out; this session stays.
+  await ctx.sessions.revokeAll(userId, 'password-changed', ctx.user.sessionId)
 }

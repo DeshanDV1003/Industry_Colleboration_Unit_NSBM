@@ -21,13 +21,36 @@ results: list[tuple[str, bool, str]] = []
 
 
 # ---------------------------------------------------------------- helpers
-def call(method, path, token=None, body=None):
+def authenticate(req, token):
+    """A "token" here is the session from login(): the session cookie plus its CSRF token, which every change must
+    echo in the X-CSRF-Token header (as the web app does)."""
+    if token:
+        cookie, csrf = token
+        req.add_header("Cookie", cookie)
+        req.add_header("X-CSRF-Token", csrf)
+
+
+def session_of(headers):
+    """The session cookie and CSRF token from a sign-in response's Set-Cookie headers."""
+    cookies = {}
+    for header in headers.get_all("Set-Cookie") or []:
+        name, _, rest = header.partition("=")
+        cookies[name.strip()] = rest.split(";", 1)[0]
+    session = next((v for k, v in cookies.items() if k.endswith("icu_session")), None)
+    csrf = next((v for k, v in cookies.items() if k.endswith("icu_csrf")), None)
+    name = next((k for k in cookies if k.endswith("icu_session")), "icu_session")
+    return (f"{name}={session}", csrf) if session and csrf else None
+
+
+def call(method, path, token=None, body=None, want_session=False):
     req = urllib.request.Request(API + path, method=method, data=None if body is None else json.dumps(body).encode())
     req.add_header("Content-Type", "application/json")
-    if token:
-        req.add_header("Authorization", "Bearer " + token)
+    authenticate(req, token)
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
+            if want_session:
+                raw = r.read()
+                return r.status, (json.loads(raw) if raw else None), session_of(r.headers)
             raw = r.read()
             return r.status, (json.loads(raw) if raw else None)
     except urllib.error.HTTPError as e:
@@ -48,10 +71,15 @@ def expect(name, response, status):
 
 
 def login(email, password):
-    status, body = call("POST", "/auth/login", body={"email": email, "password": password})
-    if status != 200:
-        sys.exit(f"Cannot sign in as {email}: {status} {body}")
-    return body["accessToken"]
+    response = call("POST", "/auth/login", body={"email": email, "password": password}, want_session=True)
+    if response[0] != 200 or len(response) < 3 or not response[2]:
+        sys.exit(f"Cannot sign in as {email}: {response[0]} {response[1]}")
+    return response[2]
+
+
+def instant(text):
+    """A timestamp from the API as a datetime (string order is not time order: "12.4Z" vs "12.43Z")."""
+    return datetime.datetime.fromisoformat(text.replace("Z", "+00:00"))
 
 
 def section(title):
@@ -94,8 +122,8 @@ for role, token in ROLE_TOKENS.items():
     me = expect(f"{role} /auth/me", call("GET", "/auth/me", token), 200)
     check(f"{role} role claim", me and me.get("role") == role, me)
 for role in ROLE_TOKENS:
-    s, b = call("POST", "/auth/demo-login", body={"role": role})
-    check(f"demo-login {role}", s == 200 and b.get("accessToken"), (s, b))
+    r = call("POST", "/auth/demo-login", body={"role": role}, want_session=True)
+    check(f"demo-login {role}", r[0] == 200 and r[1].get("role") == role and len(r) == 3 and r[2], r[:2])
 
 # Every read endpoint: allowed roles get 200, everyone else 403.
 year = TODAY.year
@@ -168,6 +196,78 @@ for path, allowed in READS.items():
         check(f"GET {path} as {role} -> {want}", ok, f"got {s}: {b}")
 
 # ---------------------------------------------------------------- M2 catalogue, baseline, roadmap
+# ---------------------------------------------------------------- security: sessions, CSRF, lockout, caching, audit
+section("Security: sessions, CSRF, lockout, caching and audit")
+
+
+def raw(method, path, token=None, body=None, headers=None):
+    """Status, response headers and body text, for checks on cookies and cache headers."""
+    req = urllib.request.Request(API + path, method=method, data=None if body is None else json.dumps(body).encode())
+    req.add_header("Content-Type", "application/json")
+    authenticate(req, token)
+    for k, v in (headers or {}).items():
+        req.add_header(k, v)
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return r.status, r.headers, r.read().decode(errors="replace")
+    except urllib.error.HTTPError as e:
+        return e.code, e.headers, e.read().decode(errors="replace")
+
+
+st, hdr, text = raw("POST", "/auth/login", body={"email": "lecturer@nsbm.demo", "password": "Lecturer@123"})
+cookies = hdr.get_all("Set-Cookie") or []
+session_cookie = next((c for c in cookies if "icu_session=" in c), "")
+csrf_cookie = next((c for c in cookies if "icu_csrf=" in c), "")
+check("sign-in sets an httpOnly, SameSite=Strict session cookie", "HttpOnly" in session_cookie and "SameSite=Strict" in session_cookie, cookies)
+check("CSRF cookie is readable by the app (not httpOnly)", csrf_cookie and "HttpOnly" not in csrf_cookie, cookies)
+check("no token in the sign-in body", "accessToken" not in text and "icu_session" not in text, text)
+check("responses carry a request id", bool(hdr.get("X-Request-Id")), dict(hdr))
+check("personal data is never cached", hdr.get("Cache-Control") == "no-store", hdr.get("Cache-Control"))
+
+one = login("lecturer@nsbm.demo", "Lecturer@123")
+two = login("lecturer@nsbm.demo", "Lecturer@123")
+expect("bearer tokens are not accepted", raw("GET", "/auth/me", headers={"Authorization": "Bearer " + one[0]})[:1] + (None,), 401)
+expect("a change without the CSRF token is refused", call("POST", "/me/sessions/revoke-others", (one[0], "wrong-token")), 403)
+mine = expect("list my sessions", call("GET", "/me/sessions", one), 200) or []
+check("the current session is marked", any(x.get("current") for x in mine), mine)
+check("sessions show no token", all("token" not in json.dumps(x).lower() for x in mine), mine)
+other_id = next((x["id"] for x in call("GET", "/me/sessions", two)[1] if x.get("current")), None)
+expect("sign out another session", call("DELETE", f"/me/sessions/{other_id}", one), 204)
+expect("a revoked session stops working at once", call("GET", "/auth/me", two), 401)
+expect("sign out", call("POST", "/auth/logout", one), 204)
+expect("a signed-out session stops working", call("GET", "/auth/me", one), 401)
+
+victim = login("demo-005@nsbm.demo", "Student@123")
+for attempt in range(5):
+    last = call("POST", "/auth/login", body={"email": "demo-005@nsbm.demo", "password": "wrong-password-9"})
+check("5 failed sign-ins lock the account", last[0] == 401 and "locked" in str(last[1]).lower(), last)
+locked = call("POST", "/auth/login", body={"email": "demo-005@nsbm.demo", "password": "Student@123"})
+check("a locked account refuses even the right password", locked[0] == 401 and "locked" in str(locked[1]).lower(), locked)
+unknown = call("POST", "/auth/login", body={"email": "nobody-here@nsbm.demo", "password": "whatever-1"})
+check("an unknown address gets the generic answer", unknown[0] == 401 and "Invalid email or password" in str(unknown[1]), unknown)
+expect("admin signs a person out everywhere", call("DELETE", f"/users/{call('GET', '/auth/me', victim)[1]['userId']}/sessions", adm), 200)
+expect("their sessions end", call("GET", "/auth/me", victim), 401)
+
+st, hdr, _ = raw("GET", "/showcase")
+check("public homepage data may be cached briefly", hdr.get("Cache-Control", "").startswith("public, max-age="), hdr.get("Cache-Control"))
+check("public homepage data has an ETag", bool(hdr.get("ETag")), dict(hdr))
+expect("an unchanged homepage revalidates as 304", raw("GET", "/showcase", headers={"If-None-Match": hdr.get("ETag", "")})[:1] + (None,), 304)
+
+health = expect("admin sees system health", call("GET", "/system/health", adm), 200) or {}
+check("system health covers performance, security and the database",
+      all(k in health for k in ("performance", "security", "database", "cache", "email")) and health["database"]["reachable"], health)
+check("system health counts the failed sign-ins", health.get("security", {}).get("failedSignIns24h", 0) >= 5, health.get("security"))
+expect("lecturers cannot see system health", call("GET", "/system/health", lec), 403)
+
+sec = expect("security audit entries", call("GET", "/audit?category=Security&pageSize=50", adm), 200) or {}
+actions = {e["action"] for e in sec.get("items", [])}
+for action in ("auth.signed-in", "auth.signed-out", "auth.sign-in-failed", "auth.account-locked", "auth.sign-in-blocked",
+               "auth.session-revoked", "auth.sessions-revoked", "auth.csrf-rejected", "auth.access-denied"):
+    check(f"audited: {action}", action in actions, sorted(actions))
+check("audit entries record the IP address", any(e.get("ipAddress") for e in sec.get("items", [])), sec.get("items", [])[:2])
+act = expect("activity audit entries", call("GET", "/audit?category=Activity&pageSize=5", adm), 200) or {}
+check("every change is in the activity trail", act.get("total", 0) > 0 and any("/me/sessions" in e["summary"] for e in act.get("items", [])), act.get("items"))
+
 section("M2 Career paths, baseline, roadmap")
 paths = expect("career paths", call("GET", "/career-paths", stu), 200)
 check("career paths seeded", paths and len(paths) >= 4, paths)
@@ -763,7 +863,7 @@ section("M17 Reports and exports")
 
 def download(path, token):
     req = urllib.request.Request(API + path)
-    req.add_header("Authorization", "Bearer " + token)
+    authenticate(req, token)
     with urllib.request.urlopen(req, timeout=30) as r:
         return r.status, r.headers.get("Content-Type", ""), r.headers.get("Content-Disposition", ""), r.read()
 
@@ -821,7 +921,7 @@ section("M18 Audit log")
 # Everything above ran through the API, so the log already holds the actions of this run.
 log = expect("audit log", call("GET", "/audit", adm), 200)
 check("paged, newest first", log["pageSize"] == 50 and log["total"] >= len(log["items"]) > 0
-      and [e["at"] for e in log["items"]] == sorted((e["at"] for e in log["items"]), reverse=True), log["total"])
+      and [instant(e["at"]) for e in log["items"]] == sorted((instant(e["at"]) for e in log["items"]), reverse=True), log["total"])
 
 def audited(**filters):
     query = "&".join(f"{k}={urllib.parse.quote(str(v))}" for k, v in filters.items())
@@ -907,6 +1007,8 @@ check("a student who opted out gets no update e-mail", not inbox("demo-002@nsbm.
 kav_id = next(u["userId"] for u in call("GET", "/users?search=demo-002", adm)[1])
 expect("admin resets Kavindi's password", call("POST", f"/users/{kav_id}/reset-password", adm, {"newPassword": "Student@123"}), 204)
 check("security alert is e-mailed even after opting out", wait_for("demo-002@nsbm.demo", seen, lambda m: "password was reset" in m["text"]))
+expect("a password reset signs the person out everywhere", call("GET", "/auth/me", kav), 401)
+kav = login("demo-002@nsbm.demo", "Student@123")
 
 welcome_email = f"welcome{run}@nsbm.demo"
 expect("create an account", call("POST", "/users", adm, {"role": "Lecturer", "email": welcome_email, "password": "Welcome123",

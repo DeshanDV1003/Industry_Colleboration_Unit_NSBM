@@ -59,6 +59,7 @@ const VenuesPage = lazy(() => import('@/features/venues/pages/VenuesPage'))
 const AnalyticsPage = lazy(() => import('@/features/analytics/pages/AnalyticsPage'))
 const ReportsPage = lazy(() => import('@/features/reports/pages/ReportsPage'))
 const AuditLogPage = lazy(() => import('@/features/audit/pages/AuditLogPage'))
+const SystemHealthPage = lazy(() => import('@/features/system/pages/SystemHealthPage'))
 const MySettingsPage = lazy(() => import('@/features/my-settings/pages/MySettingsPage'))
 const UsersPage = lazy(() => import('@/features/users/pages/UsersPage'))
 const AnnouncementsPage = lazy(() => import('@/features/announcements/pages/AnnouncementsPage'))
@@ -209,6 +210,7 @@ export const router = createBrowserRouter([
               { path: '/announcements', element: <AnnouncementsPage /> },
               { path: '/users', element: <UsersPage /> },
               { path: '/audit', element: <AuditLogPage /> },
+              { path: '/system-health', element: <SystemHealthPage /> },
               { path: '/settings', element: <SettingsPage /> },
             ],
           },

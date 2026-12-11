@@ -1,5 +1,5 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
-import type { AccountStatus, AuthenticatedUser, Db, IdentityService, NewAccount, NewProfile, PasswordResetTicket } from '../../application/common/interfaces.js'
+import type { AccountStatus, AuthenticatedUser, Clock, Db, IdentityService, NewAccount, NewProfile, PasswordResetTicket, SignInOutcome } from '../../application/common/interfaces.js'
 import { NotFoundError, ValidationError, type FieldFailure } from '../../application/common/errors.js'
 import { demoAccountForRole } from './demoAccounts.js'
 import { hashPassword, newSecurityStamp, verifyPassword } from './passwordHasher.js'
@@ -9,7 +9,20 @@ export interface IdentitySettings {
   /** Signs password-reset tokens. Derived from the JWT secret. */
   tokenSecret: string
   resetLinkValidMinutes: number
+  /** Failed sign-ins in a row that lock the account, and for how long. */
+  maxFailedSignIns: number
+  lockoutMinutes: number
+  clock: Clock
 }
+
+/** Settings for seeders, which only create accounts (no sign-in, no reset links). */
+export const accountCreationSettings = (demoEnabled: boolean): IdentitySettings => ({
+  demoEnabled, tokenSecret: 'account-creation-only', resetLinkValidMinutes: 60, maxFailedSignIns: 5, lockoutMinutes: 15,
+  clock: { utcNow: () => new Date() },
+})
+
+/** Checked against when the e-mail is unknown, so a wrong address takes as long as a wrong password. */
+let dummyHash: Promise<string> | null = null
 
 const InvalidLink = 'This link has expired or was already used. Ask for a new one.'
 const DuplicateEmail = 'An account with this e-mail already exists.'
@@ -40,10 +53,27 @@ export class PrismaIdentityService implements IdentityService {
     return this.db.user.findUnique({ where: { normalizedEmail: normalizeEmail(email) } })
   }
 
-  async authenticate(email: string, password: string): Promise<AuthenticatedUser | null> {
+  async signIn(email: string, password: string): Promise<SignInOutcome> {
+    const now = this.settings.clock.utcNow()
     const user = await this.findByEmail(email ?? '')
-    if (!user || !user.isActive || !(await verifyPassword(password ?? '', user.passwordHash))) return null
-    return toAuthenticated(user)
+    if (!user) {
+      await verifyPassword(password ?? '', await (dummyHash ??= hashPassword('not-a-real-password-0')))
+      return { kind: 'invalid', userId: null, lockedNow: false, lockedUntil: null }
+    }
+    if (user.lockedUntil && user.lockedUntil > now) return { kind: 'locked', userId: user.id, lockedUntil: user.lockedUntil }
+    const passwordOk = await verifyPassword(password ?? '', user.passwordHash)
+    if (!passwordOk) {
+      // A lock that has run out starts a fresh count.
+      const previous = user.lockedUntil && user.lockedUntil <= now ? 0 : user.failedSignInCount
+      const failed = previous + 1
+      const lockedNow = failed >= this.settings.maxFailedSignIns
+      const lockedUntil = lockedNow ? new Date(now.getTime() + this.settings.lockoutMinutes * 60_000) : null
+      await this.db.user.update({ where: { id: user.id }, data: { failedSignInCount: lockedNow ? 0 : failed, lockedUntil } })
+      return { kind: 'invalid', userId: user.id, lockedNow, lockedUntil }
+    }
+    if (!user.isActive) return { kind: 'inactive', userId: user.id }
+    await this.db.user.update({ where: { id: user.id }, data: { failedSignInCount: 0, lockedUntil: null, lastSignInAt: now } })
+    return { kind: 'success', user: toAuthenticated(user) }
   }
 
   async findDemoAccount(role: string): Promise<AuthenticatedUser | null> {
@@ -133,7 +163,11 @@ export class PrismaIdentityService implements IdentityService {
   async setPassword(userId: string, password: string, field: string): Promise<void> {
     const failures = passwordFailures(password ?? '', field)
     if (failures.length > 0) throw new ValidationError(failures)
-    await this.db.user.update({ where: { id: userId }, data: { passwordHash: await hashPassword(password), securityStamp: newSecurityStamp() } })
+    // A new password also lifts any sign-in lock.
+    await this.db.user.update({
+      where: { id: userId },
+      data: { passwordHash: await hashPassword(password), securityStamp: newSecurityStamp(), failedSignInCount: 0, lockedUntil: null },
+    })
   }
 
   private async require(userId: string) {

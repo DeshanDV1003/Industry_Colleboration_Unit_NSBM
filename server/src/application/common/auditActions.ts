@@ -27,6 +27,17 @@ export const AuditActions = {
   DemoReset: 'platform.demo-reset',
   EnquiryHandled: 'platform.enquiry-handled',
   AdminProfileUpdated: 'platform.admin-profile-updated',
+  SignedIn: 'auth.signed-in',
+  SignInFailed: 'auth.sign-in-failed',
+  SignInBlocked: 'auth.sign-in-blocked',
+  AccountLocked: 'auth.account-locked',
+  SignedOut: 'auth.signed-out',
+  SessionRevoked: 'auth.session-revoked',
+  SessionsRevoked: 'auth.sessions-revoked',
+  AccessDenied: 'auth.access-denied',
+  CsrfRejected: 'auth.csrf-rejected',
+  /** A successful change made through the API (method and route), for a complete activity trail. */
+  Request: 'activity.request',
   /** "Approved" or "Returned for changes", for review summaries. */
   verdict: (decision: ReviewDecision) => (decision === 'Approve' ? 'Approved' : 'Returned for changes'),
 } as const

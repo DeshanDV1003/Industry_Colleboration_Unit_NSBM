@@ -1,7 +1,7 @@
 import type { Role } from '@/config/roles'
 
 /** Mirrors Domain.Enums.AuditCategory. */
-export const AUDIT_CATEGORIES = ['Accounts', 'Moderation', 'Halls', 'Communication', 'Applications', 'Platform'] as const
+export const AUDIT_CATEGORIES = ['Accounts', 'Moderation', 'Halls', 'Communication', 'Applications', 'Platform', 'Security', 'Activity'] as const
 export type AuditCategory = (typeof AUDIT_CATEGORIES)[number]
 
 /** Mirrors Features/Audit/Queries/GetAuditLog/AuditEntryDto. */
@@ -13,6 +13,7 @@ export interface AuditEntry {
   category: AuditCategory
   action: string
   summary: string
+  ipAddress: string | null
 }
 
 export interface AuditPage {

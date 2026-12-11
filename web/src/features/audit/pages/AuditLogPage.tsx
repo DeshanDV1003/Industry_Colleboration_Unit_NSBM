@@ -85,6 +85,7 @@ export default function AuditLogPage() {
                     <td className="px-5 py-3">
                       <p className="font-medium text-heading">{e.actorName}</p>
                       {e.actorRole && <p className="text-xs text-muted">{ROLE_META[e.actorRole]?.label ?? e.actorRole}</p>}
+                      {e.ipAddress && <p className="font-mono text-[11px] text-muted">{e.ipAddress}</p>}
                     </td>
                     <td className="px-5 py-3"><Badge tone={CATEGORY_META[e.category].tone}>{CATEGORY_META[e.category].label}</Badge></td>
                     <td className="px-5 py-3">

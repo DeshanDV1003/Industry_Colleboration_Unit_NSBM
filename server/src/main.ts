@@ -8,7 +8,9 @@ import { ClaudeAiInterviewer } from './infrastructure/ai/claudeAiInterviewer.js'
 import { EmailDispatcher } from './infrastructure/email/emailDispatcher.js'
 import { createEmailSender } from './infrastructure/email/emailSenders.js'
 import { BackgroundPasswordResetMailer } from './infrastructure/email/passwordResetMailer.js'
-import { JwtTokenService } from './infrastructure/identity/tokenService.js'
+import { MemoryCache } from './infrastructure/cache/memoryCache.js'
+import { Metrics } from './infrastructure/monitoring/metrics.js'
+import { Housekeeping } from './infrastructure/services/housekeeping.js'
 import { consoleLogger } from './infrastructure/logger.js'
 import { createPrismaClient } from './infrastructure/persistence/prisma.js'
 import { ExcelReportWriter } from './infrastructure/reports/excelReportWriter.js'
@@ -20,7 +22,7 @@ import { systemClock } from './infrastructure/services/systemClock.js'
 function migrateDatabase(settings: Settings): void {
   const prismaCli = createRequire(import.meta.url).resolve('prisma/build/index.js')
   execFileSync(process.execPath, [prismaCli, 'migrate', 'deploy', '--schema', path.join(settings.contentRoot, 'prisma', 'schema.prisma')], {
-    env: { ...process.env, DATABASE_URL: settings.databaseUrl },
+    env: { ...process.env, DATABASE_URL: settings.databaseUrl, PRISMA_HIDE_UPDATE_MESSAGE: '1' },
     stdio: ['ignore', 'ignore', 'inherit'],
   })
 }
@@ -31,7 +33,8 @@ async function main(): Promise<void> {
   const logger = consoleLogger
 
   migrateDatabase(settings)
-  const prisma = createPrismaClient(settings.databaseUrl)
+  const metrics = new Metrics(settings.monitoring.slowRequestMs)
+  const prisma = createPrismaClient(settings.databaseUrl, (ms) => metrics.recordQuery(ms))
   await initialiseDatabase(prisma as unknown as Parameters<typeof initialiseDatabase>[0], settings, logger)
 
   const emailSender = createEmailSender(settings)
@@ -39,7 +42,8 @@ async function main(): Promise<void> {
     settings,
     prisma,
     clock: systemClock,
-    tokens: new JwtTokenService(settings.jwt, systemClock),
+    cache: new MemoryCache(),
+    metrics,
     ai: new ClaudeAiInterviewer(settings.anthropic, logger),
     emailSender,
     passwordResetMailer: new BackgroundPasswordResetMailer(emailSender, settings.email.appBaseUrl, settings.passwordReset.linkValidMinutes, logger),
@@ -50,9 +54,12 @@ async function main(): Promise<void> {
   const app = await buildApp(services)
   const dispatcher = new EmailDispatcher(prisma, emailSender, settings.email, logger)
   dispatcher.start()
+  const housekeeping = new Housekeeping(prisma, systemClock, settings.auditActivityRetentionDays, logger)
+  housekeeping.start()
 
   const shutdown = async () => {
     dispatcher.stop()
+    housekeeping.stop()
     await app.close()
     await prisma.$disconnect()
     process.exit(0)

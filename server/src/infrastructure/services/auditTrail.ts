@@ -10,7 +10,7 @@ const nameOf = (u: { firstName: string; lastName: string } | null) => {
  * Adds audit entries in the request's transaction. Entries are written once and never changed or deleted, so the
  * actor's name and role are copied in: the record stays readable after the account changes or is removed.
  */
-export function createAuditTrail(db: Db, user: CurrentUser, clock: Clock): AuditTrail {
+export function createAuditTrail(db: Db, user: CurrentUser, clock: Clock, ipAddress: string | null = null): AuditTrail {
   let actorName: string | null = null
 
   const add = (actorUserId: string | null, name: string, actorRole: string | null, category: AuditCategory, action: string,
@@ -19,7 +19,7 @@ export function createAuditTrail(db: Db, user: CurrentUser, clock: Clock): Audit
       data: {
         at: clock.utcNow(), actorUserId, actorName: name, actorRole, category, action,
         summary: summary.length <= 500 ? summary : summary.slice(0, 499) + '…',
-        subjectType, subjectId,
+        subjectType, subjectId, ipAddress: ipAddress?.slice(0, 64) ?? null,
       },
     })
 

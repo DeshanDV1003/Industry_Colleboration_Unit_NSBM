@@ -26,6 +26,10 @@ model User {
   securityStamp  String    @db.VarChar(64)
   isActive       Boolean   @default(true)
   createdAt      DateTime  @default(now())
+  /// Failed sign-ins since the last successful one; reaching the limit locks the account for a while.
+  failedSignInCount Int    @default(0)
+  lockedUntil    DateTime?
+  lastSignInAt   DateTime?
 
   administrator  Administrator?
   lecturer       Lecturer?
@@ -34,8 +38,30 @@ model User {
   student        Student?
   notifications  Notification[]
   emailPreference EmailPreference?
+  sessions       UserSession[]
 
   @@map("Users")
+}
+
+/// A signed-in browser or device. Only a hash of the session token is stored, so a database leak reveals no usable
+/// sessions. A session ends when it is idle too long, reaches its absolute lifetime, or is revoked.
+model UserSession {
+  id            String    @id @db.VarChar(64)
+  /// Safe to show and use in URLs (listing and revoking); never the token or its hash.
+  publicId      String    @unique @db.VarChar(36)
+  userId        String    @db.VarChar(450)
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt     DateTime
+  lastSeenAt    DateTime
+  expiresAt     DateTime
+  ipAddress     String?   @db.VarChar(64)
+  userAgent     String?   @db.VarChar(300)
+  revokedAt     DateTime?
+  revokedReason String?   @db.VarChar(40)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("UserSessions")
 }
 
 // ---------------------------------------------------------------- organisations and people
@@ -1077,6 +1103,7 @@ model AuditEntry {
   summary     String   @db.VarChar(500)
   subjectType String?  @db.VarChar(40)
   subjectId   String?  @db.VarChar(256)
+  ipAddress   String?  @db.VarChar(64)
 
   @@index([at])
   @@index([category, at])

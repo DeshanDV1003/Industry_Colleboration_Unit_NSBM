@@ -1,7 +1,7 @@
 import type { Db, NewProfile } from '../../application/common/interfaces.js'
 import { Roles, type Role } from '../../domain/roles.js'
 import { AllDemoAccounts, DemoAccounts } from '../identity/demoAccounts.js'
-import { normalizeEmail, PrismaIdentityService } from '../identity/identityService.js'
+import { normalizeEmail, accountCreationSettings, PrismaIdentityService } from '../identity/identityService.js'
 import { hashPassword, newSecurityStamp, verifyPassword } from '../identity/passwordHasher.js'
 import { CeylonQualityFirst, LankaCloudWorks, SerendibSoftwareLabs } from './seedContext.js'
 
@@ -42,7 +42,7 @@ export async function seedPeople(db: Db): Promise<void> {
     const existing = await db.company.findUnique({ where: { name: c.name } })
     companies.set(c.name, existing?.id ?? (await db.company.create({ data: { ...c, isVerified: true } })).id)
   }
-  const identity = new PrismaIdentityService(db, { demoEnabled: true, tokenSecret: 'seed', resetLinkValidMinutes: 60 })
+  const identity = new PrismaIdentityService(db, accountCreationSettings(true))
   const ensure = async (role: Role, email: string, password: string, firstName: string, lastName: string, profile: NewProfile) => {
     if (await db.user.findUnique({ where: { normalizedEmail: normalizeEmail(email) } })) return
     await identity.createAccount({ role, email, password, firstName, lastName }, profile)
@@ -71,7 +71,10 @@ export async function seedPeople(db: Db): Promise<void> {
 export async function restoreDemoPasswords(db: Db): Promise<void> {
   for (const { email, password } of SeededAccounts) {
     const user = await db.user.findUnique({ where: { normalizedEmail: normalizeEmail(email) } })
-    if (!user || await verifyPassword(password, user.passwordHash)) continue
+    if (!user) continue
+    // A reset also lifts any sign-in lock, so a demo is never blocked by earlier mistyped passwords.
+    if (user.failedSignInCount > 0 || user.lockedUntil) await db.user.update({ where: { id: user.id }, data: { failedSignInCount: 0, lockedUntil: null } })
+    if (await verifyPassword(password, user.passwordHash)) continue
     await db.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(password), securityStamp: newSecurityStamp() } })
   }
 }

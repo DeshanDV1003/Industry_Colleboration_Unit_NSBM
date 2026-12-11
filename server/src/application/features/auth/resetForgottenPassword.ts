@@ -21,6 +21,7 @@ export async function resetForgottenPassword(ctx: AppContext, command: ResetForg
   await validate(command)
   const email = command.email!.trim().toLowerCase()
   const userId = await ctx.identity.resetPasswordWithToken(email, command.token!, command.newPassword!)
+  await ctx.sessions.revokeAll(userId, 'password-reset')
   await notifySecurity(ctx.db, userId, 'Your password was reset',
     'Your password was changed using a reset link sent to your e-mail. If this was not you, contact the Industry Collaboration Unit straight away.')
   await ctx.audit.recordFor(userId, 'Accounts', AuditActions.PasswordResetByLink, 'Reset their own password with an e-mailed link', 'User', email)

@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client'
 import type { AuditCategory, AiTurnSpeaker, InterviewStage } from '../../domain/enums.js'
 import type { ReportFile, ReportTable } from './reports/reportTable.js'
 import type { EmailMessage } from './email/emailTemplates.js'
+import type { PerformanceMonitor } from './monitoring.js'
 
 /**
  * The ports the use cases depend on. Infrastructure implements them; a use case never imports a concrete
@@ -15,6 +16,15 @@ export type Db = Prisma.TransactionClient
 export interface CurrentUser {
   readonly userId: string | null
   readonly role: string | null
+  /** The public id of the session the request came in on (null when signed out). */
+  readonly sessionId?: string | null
+}
+
+/** Where the current request came from, for audit entries and session records. */
+export interface RequestInfo {
+  readonly ipAddress: string | null
+  readonly userAgent: string | null
+  readonly requestId: string | null
 }
 
 export interface Clock {
@@ -77,8 +87,11 @@ export type NewProfile =
  * "Password", "CurrentPassword", "NewPassword", "Token") when the identity rules reject it.
  */
 export interface IdentityService {
-  /** Verifies credentials; returns null when they are invalid or the account is inactive. */
-  authenticate(email: string, password: string): Promise<AuthenticatedUser | null>
+  /**
+   * Verifies credentials and applies the lockout policy: failed attempts are counted, reaching the limit locks the
+   * account for a while, and a success clears the count. A locked account is refused even with the right password.
+   */
+  signIn(email: string, password: string): Promise<SignInOutcome>
   /** The configured demo account for a role; null when demo sign-in is unavailable. */
   findDemoAccount(role: string): Promise<AuthenticatedUser | null>
   /** An active account by id, or null. */
@@ -104,13 +117,51 @@ export interface IdentityService {
   changePassword(userId: string, currentPassword: string, newPassword: string): Promise<void>
 }
 
-export interface AccessToken {
-  value: string
+/** The result of a sign-in attempt. userId is set whenever the e-mail belongs to an account. */
+export type SignInOutcome =
+  | { kind: 'success'; user: AuthenticatedUser }
+  | { kind: 'invalid'; userId: string | null; lockedNow: boolean; lockedUntil: Date | null }
+  | { kind: 'locked'; userId: string; lockedUntil: Date }
+  | { kind: 'inactive'; userId: string }
+
+/** A new session. The token goes only into the session cookie; it is never stored or logged. */
+export interface IssuedSession {
+  token: string
+  publicId: string
   expiresAt: Date
+  idleMinutes: number
 }
 
-export interface TokenService {
-  createToken(user: AuthenticatedUser): Promise<AccessToken>
+/** A session as its owner (or an admin) sees it. */
+export interface SessionInfo {
+  id: string
+  createdAt: Date
+  lastSeenAt: Date
+  expiresAt: Date
+  ipAddress: string | null
+  userAgent: string | null
+  current: boolean
+}
+
+/** Signed-in sessions. Revoking takes effect on the very next request from that session. */
+export interface SessionStore {
+  create(user: AuthenticatedUser, request: RequestInfo): Promise<IssuedSession>
+  /** Active sessions of an account, most recent first. */
+  listActive(userId: string, currentSessionId?: string | null): Promise<SessionInfo[]>
+  /** Ends one session of the account; false when there is no such active session. */
+  revoke(userId: string, sessionId: string, reason: string): Promise<boolean>
+  /** Ends every session of the account (except one, when given). Returns how many ended. */
+  revokeAll(userId: string, reason: string, exceptSessionId?: string | null): Promise<number>
+}
+
+/**
+ * A short-lived in-process cache for reference data that many requests read and few change. Values may be up to the
+ * TTL old; a change that must show at once removes the affected keys.
+ */
+export interface Cache {
+  getOrSet<T>(key: string, ttlSeconds: number, load: () => Promise<T>): Promise<T>
+  /** Removes every key that starts with the prefix ("" clears all). */
+  invalidate(prefix: string): void
 }
 
 /** What the AI interviewer needs to know about the practice session. questionNumber is 1-based. */
@@ -181,9 +232,12 @@ export interface AppContext {
   readonly db: Db
   readonly user: CurrentUser
   readonly clock: Clock
+  readonly request: RequestInfo
   readonly audit: AuditTrail
   readonly identity: IdentityService
-  readonly tokens: TokenService
+  readonly sessions: SessionStore
+  readonly cache: Cache
+  readonly monitor: PerformanceMonitor
   readonly ai: AiInterviewer
   readonly emailSender: EmailSender
   readonly emailLinks: EmailLinks

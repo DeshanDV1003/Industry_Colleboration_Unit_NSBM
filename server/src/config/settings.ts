@@ -16,7 +16,22 @@ export interface Settings {
   port: number
   contentRoot: string
   databaseUrl: string
-  jwt: { secret: string; issuer: string; audience: string; expiryMinutes: number }
+  /** The server's signing secret ("Jwt__Secret", name kept from the former API): signs reset links and CSRF tokens. */
+  jwt: { secret: string }
+  session: {
+    /** A session ends after this many minutes without a request. */
+    idleMinutes: number
+    /** ...and in any case this long after sign-in. */
+    absoluteMinutes: number
+    /** Secure cookies (HTTPS only). On outside development. */
+    secureCookies: boolean
+    cookieName: string
+    csrfCookieName: string
+  }
+  security: { maxFailedSignIns: number; lockoutMinutes: number; signInRateLimitPerMinute: number }
+  monitoring: { slowRequestMs: number; metricsToken: string | null }
+  /** How long routine activity entries stay in the audit log; security and admin entries are kept. */
+  auditActivityRetentionDays: number
   demoEnabled: boolean
   bootstrap: { adminEmail: string; adminPassword: string; adminFirstName: string; adminLastName: string; adminDesignation: string }
   allowedOrigins: string[]
@@ -82,12 +97,25 @@ export function loadSettings(env: Env = process.env, contentRoot = process.cwd()
     port: int(read(env, 'PORT'), 5300),
     contentRoot,
     databaseUrl: read(env, 'DATABASE_URL') ?? read(env, 'ConnectionStrings__DefaultConnection') ?? '',
-    jwt: {
-      secret: read(env, 'Jwt__Secret') ?? (dev ? DevelopmentSecret : ''),
-      issuer: read(env, 'Jwt__Issuer') ?? 'NSBM.ICU',
-      audience: read(env, 'Jwt__Audience') ?? 'NSBM.ICU.Web',
-      expiryMinutes: int(read(env, 'Jwt__ExpiryMinutes'), 480),
+    jwt: { secret: read(env, 'Jwt__Secret') ?? (dev ? DevelopmentSecret : '') },
+    session: {
+      idleMinutes: int(read(env, 'Session__IdleMinutes'), 30),
+      absoluteMinutes: int(read(env, 'Session__AbsoluteMinutes'), 480),
+      secureCookies: bool(read(env, 'Session__SecureCookies'), !dev),
+      // The __Host- prefix makes browsers refuse the cookie unless it is Secure, host-only and on path "/".
+      cookieName: bool(read(env, 'Session__SecureCookies'), !dev) ? '__Host-icu_session' : 'icu_session',
+      csrfCookieName: bool(read(env, 'Session__SecureCookies'), !dev) ? '__Host-icu_csrf' : 'icu_csrf',
     },
+    security: {
+      maxFailedSignIns: int(read(env, 'Security__MaxFailedSignIns'), 5),
+      lockoutMinutes: int(read(env, 'Security__LockoutMinutes'), 15),
+      signInRateLimitPerMinute: int(read(env, 'Security__SignInRateLimitPerMinute'), 10),
+    },
+    monitoring: {
+      slowRequestMs: int(read(env, 'Monitoring__SlowRequestMs'), 1000),
+      metricsToken: read(env, 'Monitoring__MetricsToken') ?? null,
+    },
+    auditActivityRetentionDays: int(read(env, 'Audit__ActivityRetentionDays'), 365),
     demoEnabled: bool(read(env, 'Demo__Enabled'), dev),
     bootstrap: {
       adminEmail: read(env, 'Bootstrap__AdminEmail') ?? '',
@@ -142,6 +170,10 @@ export function ensureSafeSettings(settings: Settings): void {
   if (secret.length < MinSecretLength) problems.push(`Jwt__Secret must be at least ${MinSecretLength} random characters.`)
   else if (!settings.isDevelopment && secret.toLowerCase().includes(DevelopmentSecretMarker))
     problems.push('Jwt__Secret is the development key. Generate a new random secret for this environment.')
+  if (settings.session.idleMinutes < 1 || settings.session.absoluteMinutes < settings.session.idleMinutes)
+    problems.push('Session__IdleMinutes must be at least 1 and no more than Session__AbsoluteMinutes.')
+  if (settings.monitoring.metricsToken !== null && settings.monitoring.metricsToken.length < 24)
+    problems.push('Monitoring__MetricsToken must be at least 24 random characters (or left unset to turn /metrics off).')
   if (settings.databaseUrl.trim().length === 0) problems.push('DATABASE_URL is not set.')
   if (!settings.isDevelopment && settings.allowedOrigins.length === 0 && !settings.serveWebOnSameOrigin)
     problems.push('AllowedOrigins is empty. List the web app\'s address (AllowedOrigins=https://...), or serve the web app from the same origin and set ServeWebOnSameOrigin=true.')

@@ -1,16 +1,31 @@
-import type { AccessToken, AuthenticatedUser } from '../../common/interfaces.js'
+import type { AuthenticatedUser, IssuedSession } from '../../common/interfaces.js'
 
+/**
+ * What a successful sign-in returns. The session token itself is not here: it travels only in an httpOnly cookie
+ * that page scripts cannot read.
+ */
 export interface AuthResponseDto {
-  accessToken: string
   expiresAt: Date
+  idleMinutes: number
+  sessionId: string
   userId: string
   email: string
   fullName: string
   role: string
 }
 
-export const authResponse = (user: AuthenticatedUser, token: AccessToken): AuthResponseDto => ({
-  accessToken: token.value, expiresAt: token.expiresAt, userId: user.userId, email: user.email, fullName: user.fullName, role: user.role,
+/** A sign-in: the body for the client and the new session for the cookie. */
+export interface SignInResult {
+  response: AuthResponseDto
+  session: IssuedSession
+}
+
+export const signInResult = (user: AuthenticatedUser, session: IssuedSession): SignInResult => ({
+  response: {
+    expiresAt: session.expiresAt, idleMinutes: session.idleMinutes, sessionId: session.publicId,
+    userId: user.userId, email: user.email, fullName: user.fullName, role: user.role,
+  },
+  session,
 })
 
 /** The signed-in account together with the headline facts of its role profile. */

@@ -1,17 +1,20 @@
 import { test as base, expect, type Browser, type Page } from '@playwright/test'
 import { apiContext, signIn, type AccountKey } from './api'
+import { WEB_URL } from './env'
 
 const AUTH_STORAGE_KEY = 'nsbm-icu-auth' // web/src/stores/authStore persist name
 
 /**
  * Signs the page in as a demo account without going through the login form (that form has its own test).
- * The session is written to storage before any app script runs, exactly as the app would store it.
+ * The API's session cookies go into the browser and the profile into storage, exactly as a real sign-in leaves them.
  */
 export async function signInAs(page: Page, account: AccountKey) {
   const api = await apiContext()
-  const session = await signIn(api, account).finally(() => api.dispose())
+  const { session, cookies } = await signIn(api, account).finally(() => api.dispose())
+  // Cookies are scoped to the host, not the port, so the API's cookies also reach it through the web app.
+  await page.context().addCookies(cookies.map((c) => ({ ...c, domain: new URL(WEB_URL).hostname })))
   await page.addInitScript(([key, value]) => window.localStorage.setItem(key, value),
-    [AUTH_STORAGE_KEY, JSON.stringify({ state: { session }, version: 0 })] as const)
+    [AUTH_STORAGE_KEY, JSON.stringify({ state: { session }, version: 1 })] as const)
 }
 
 /** A second, separate browser session for "the other person" in a cross-portal journey. Close its context when done. */
@@ -28,8 +31,8 @@ async function expectNoCrash(page: Page) {
 }
 
 export const test = base.extend<{ signInAs: (account: AccountKey) => Promise<void>; expectNoCrash: () => Promise<void> }>({
-  signInAs: async ({ page }, use) => use((account) => signInAs(page, account)),
-  expectNoCrash: async ({ page }, use) => use(() => expectNoCrash(page)),
+  signInAs: async ({ page }, provide) => provide((account) => signInAs(page, account)),
+  expectNoCrash: async ({ page }, provide) => provide(() => expectNoCrash(page)),
 })
 
 export { expect }

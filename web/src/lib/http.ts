@@ -5,11 +5,24 @@ import { useAuthStore } from '@/stores/authStore'
 export const http = axios.create({
   baseURL: `${import.meta.env.VITE_API_URL ?? ''}/api/v1`,
   headers: { 'Content-Type': 'application/json' },
+  // The session travels in an httpOnly cookie; the browser attaches it, scripts never see it.
+  withCredentials: true,
 })
 
+const SafeMethods = new Set(['get', 'head', 'options'])
+
+/** The CSRF token the server set next to the session cookie ("__Host-" prefixed over HTTPS). */
+function csrfToken(): string | null {
+  const match = document.cookie.match(/(?:^|;\s*)(?:__Host-)?icu_csrf=([^;]+)/)
+  return match ? decodeURIComponent(match[1]) : null
+}
+
 http.interceptors.request.use((config) => {
-  const token = useAuthStore.getState().session?.accessToken
-  if (token) config.headers.Authorization = `Bearer ${token}`
+  // Every change carries the CSRF token, proving the request comes from this app and not from another site.
+  if (!SafeMethods.has((config.method ?? 'get').toLowerCase())) {
+    const token = csrfToken()
+    if (token) config.headers['X-CSRF-Token'] = token
+  }
   return config
 })
 
@@ -18,7 +31,7 @@ http.interceptors.response.use(
   (error) => {
     const isAuthEndpoint = isAxiosError(error) && error.config?.url?.startsWith('/auth/') && !error.config.url.endsWith('/me')
     if (isAxiosError(error) && error.response?.status === 401 && !isAuthEndpoint) {
-      useAuthStore.getState().signOut()
+      useAuthStore.getState().sessionEnded()
     }
     return Promise.reject(error)
   },

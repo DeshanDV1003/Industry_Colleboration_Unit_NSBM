@@ -8,4 +8,6 @@ export const CATEGORY_META: Record<AuditCategory, { label: string; tone: BadgeTo
   Communication: { label: 'Communication', tone: 'warning' },
   Applications: { label: 'Applications', tone: 'neutral' },
   Platform: { label: 'Platform', tone: 'danger' },
+  Security: { label: 'Security', tone: 'danger' },
+  Activity: { label: 'Activity', tone: 'neutral' },
 }

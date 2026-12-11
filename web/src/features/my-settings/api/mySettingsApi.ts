@@ -1,13 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ME } from '@/lib/queryKeys'
 import { http } from '@/lib/http'
-import type { EmailPreferences, EmailPreferencesInput } from '../types'
+import type { EmailPreferences, EmailPreferencesInput, SignedInSession } from '../types'
 
 const EMAIL_PREFERENCES = [...ME, 'email-preferences'] as const
+const SESSIONS = [...ME, 'sessions'] as const
 
 const mySettingsApi = {
   emailPreferences: () => http.get<EmailPreferences>('/me/email-preferences').then((r) => r.data),
   saveEmailPreferences: (input: EmailPreferencesInput) => http.put('/me/email-preferences', input),
+  sessions: () => http.get<SignedInSession[]>('/me/sessions').then((r) => r.data),
+  revokeSession: (id: string) => http.delete(`/me/sessions/${id}`),
+  revokeOtherSessions: () => http.post<{ signedOut: number }>('/me/sessions/revoke-others').then((r) => r.data),
 }
 
 export function useEmailPreferences() {
@@ -30,4 +34,18 @@ export function useSaveEmailPreferences() {
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: EMAIL_PREFERENCES }),
   })
+}
+
+export function useMySessions() {
+  return useQuery({ queryKey: SESSIONS, queryFn: mySettingsApi.sessions })
+}
+
+export function useRevokeSession() {
+  const queryClient = useQueryClient()
+  return useMutation({ mutationFn: mySettingsApi.revokeSession, onSettled: () => queryClient.invalidateQueries({ queryKey: SESSIONS }) })
+}
+
+export function useRevokeOtherSessions() {
+  const queryClient = useQueryClient()
+  return useMutation({ mutationFn: mySettingsApi.revokeOtherSessions, onSettled: () => queryClient.invalidateQueries({ queryKey: SESSIONS }) })
 }

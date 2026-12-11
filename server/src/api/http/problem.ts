@@ -10,6 +10,8 @@ export interface Problem {
   status: number
   detail?: string
   errors?: Record<string, string[]>
+  /** The request id of a server error, to find it in the logs. */
+  traceId?: string
 }
 
 /** Translates an error into an RFC 7807 problem, with the same statuses and titles as the former API. */

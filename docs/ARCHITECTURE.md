@@ -61,7 +61,7 @@ api ──► application ──► domain
 
 * **domain** knows nothing about other layers.
 * **application** depends only on domain and on *interfaces it owns* (`application/common/interfaces.ts`:
-  clock, current user, token service, AI interviewer, e-mail, report writer, demo data).
+  clock, current user, identity, sessions, cache, performance monitor, AI interviewer, e-mail, report writer, demo data).
 * **infrastructure** implements those interfaces.
 * **api** is thin: it binds HTTP to a use case. No business logic in routes.
 
@@ -111,19 +111,22 @@ Rules:
 ```
 persistence/     Prisma client (UTC everywhere), request-scoped transactions
 seed/            databaseSeeder (seed on start-up) + one seeder per area; seed/data/*.json is pure data
-identity/        password hashing, JWT token service
+identity/        password hashing, sign-in lockout, server-side sessions (hashed tokens) and CSRF tokens
+cache/           in-memory cache (TTL, size cap, single-flight) behind the Cache port
+monitoring/      request, latency, database and process metrics; Prometheus text
 email/           templates, senders (Off / File / Smtp), background dispatcher
 ai/              Claude interviewer (Anthropic SDK), prompts and the strict feedback schema
 reports/         Excel writer (exceljs)
-services/        system clock, demo data reset
+services/        system clock, audit trail, hourly housekeeping, demo data reset
 ```
 
 ### 3.4 API (`server/src/api`)
 
 ```
-app.ts           Fastify: helmet headers, CORS, rate limits, JSON parsing, error → problem, health checks
+app.ts           Fastify: helmet headers, cookies, CORS, request ids, rate limits, no-store caching, metrics and the
+                 Activity audit trail per request, error → problem, health checks, /metrics
 composition.ts   the services wired at start-up
-http/            authentication, request binding (JsonReader, QueryReader), endpoint(), problem responses
+http/            authentication (session cookie, CSRF, roles), session cookies, request binding (JsonReader, QueryReader), endpoint(), problem responses
 routes/<feature>.ts  one file per feature; routes/index.ts registers them all under /api/v1
 ```
 
@@ -236,6 +239,7 @@ Logo files live in `web/public/brand/`.
 | 20 | E-mail notifications: a background `EmailDispatcher` treats the notifications table as an outbox (only committed notifications are e-mailed, one batched e-mail per person per cycle, failed sends retried), weekly digest on Monday mornings (Asia/Colombo), welcome e-mail for new accounts (never the password), security alerts always sent, calendar broadcasts kept in-app, per-person opt-out on a new My settings page, admin test e-mail. Senders: SMTP (MailKit), File (.eml inbox under `App_Data/mail` in development) or Off — **done** |
 | 21 | Forgot-password self-service: e-mailed single-use links (1 hour, invalidated by any password change), identical answer and timing whether or not the address has an account (links queued and sent in the background), token never stored or logged, rate-limited endpoints, security alert and audit entry after a reset, Forgot/Reset password pages; demo reset restores the demo passwords — **done** |
 | 22 | Analytics dashboard (admin, lecturers): weekly students practising and practice by kind, internship pipeline by company, event attendance, hall use for the next four weeks, roadmap progress by career path. Aggregates only; rates over fewer than 3 people are withheld (`PrivacyRules.MinGroupSize`). Hand-built SVG/HTML charts on validated colour tokens (`--viz-*`, separate light and dark steps), hover values, a table view on every chart — **done** |
+| 23 | Production security and monitoring: server-side sessions in httpOnly SameSite=Strict cookies (hashed tokens, idle and absolute timeouts, revoked on sign-out, password change or reset and deactivation), CSRF tokens, account lockout, signed-in devices in My settings and "sign out everywhere" for admins; Security and Activity audit areas with IP addresses; no-store responses, an ETag on the public homepage, an in-memory cache for public and catalogue data; request ids, slow-request logging, System health page and Prometheus `/metrics` — **done** |
 
 ## 7. Responsible-use principles (from the guide)
 

@@ -21,4 +21,5 @@ export async function setUserActive(ctx: AppContext, userId: string, isActive: b
   await ctx.audit.record('Accounts', isActive ? AuditActions.UserReactivated : AuditActions.UserDeactivated,
     `${isActive ? 'Reactivated' : 'Deactivated'} ${name} (${account.role})`, 'User', account.email)
   await ctx.identity.setActive(userId, isActive)
+  if (!isActive) await ctx.sessions.revokeAll(userId, 'deactivated')
 }

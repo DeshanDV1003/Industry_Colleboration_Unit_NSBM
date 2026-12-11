@@ -14,7 +14,7 @@ import { getInterviewReport } from '../../application/features/interviews/getInt
 
 /** The public homepage and partner enquiries, and interview practice. */
 export function showcaseRoutes(app: FastifyInstance, s: AppServices): void {
-  endpoint(app, s, { method: 'GET', url: '/showcase', access: 'anonymous', handler: (ctx) => getShowcase(ctx) })
+  endpoint(app, s, { method: 'GET', url: '/showcase', access: 'anonymous', publicCacheSeconds: 60, handler: (ctx) => getShowcase(ctx) })
   endpoint(app, s, {
     method: 'POST', url: '/showcase/partner-enquiries', access: 'anonymous', status: 202, rateLimit: 'PublicForms',
     handler: (ctx, req) => {

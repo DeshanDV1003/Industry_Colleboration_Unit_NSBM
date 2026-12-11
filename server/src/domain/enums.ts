@@ -45,7 +45,7 @@ export const ApplicationStatus = defineEnum('ApplicationStatus', ['Submitted', '
 export type ApplicationStatus = (typeof ApplicationStatus.values)[number]
 
 /** The area of the platform an audited action belongs to. */
-export const AuditCategory = defineEnum('AuditCategory', ['Accounts', 'Moderation', 'Halls', 'Communication', 'Applications', 'Platform'])
+export const AuditCategory = defineEnum('AuditCategory', ['Accounts', 'Moderation', 'Halls', 'Communication', 'Applications', 'Platform', 'Security', 'Activity'])
 export type AuditCategory = (typeof AuditCategory.values)[number]
 
 /** Who a Unit calendar event is meant for. The Unit admin always sees every event. */

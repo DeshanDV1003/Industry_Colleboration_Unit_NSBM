@@ -1,8 +1,9 @@
 import { AllRoles } from '../../../domain/roles.js'
+import { AuditActions } from '../../common/auditActions.js'
 import { ForbiddenError } from '../../common/errors.js'
 import type { AppContext } from '../../common/interfaces.js'
 import { validator } from '../../common/validation.js'
-import { authResponse, type AuthResponseDto } from './authDtos.js'
+import { signInResult, type SignInResult } from './authDtos.js'
 
 /** Signs in as the demo account of a role. Powers the demo role switcher; disabled outside demo mode. */
 export interface DemoLoginCommand {
@@ -14,9 +15,11 @@ const validate = validator<DemoLoginCommand>((r) => {
     .withMessage(`Role must be one of: ${AllRoles.join(', ')}.`)
 })
 
-export async function demoLogin(ctx: AppContext, command: DemoLoginCommand): Promise<AuthResponseDto> {
+export async function demoLogin(ctx: AppContext, command: DemoLoginCommand): Promise<SignInResult> {
   await validate(command)
   const user = await ctx.identity.findDemoAccount(command.role!)
   if (!user) throw new ForbiddenError('Demo sign-in is not available.')
-  return authResponse(user, await ctx.tokens.createToken(user))
+  const session = await ctx.sessions.create(user, ctx.request)
+  await ctx.audit.recordFor(user.userId, 'Security', AuditActions.SignedIn, 'Signed in to the demo portal', 'User', user.email)
+  return signInResult(user, session)
 }

@@ -13,6 +13,7 @@ const authApi = {
   login: (body: LoginRequest) => http.post<AuthResponse>('/auth/login', body).then((r) => r.data),
   demoLogin: (role: Role) => http.post<AuthResponse>('/auth/demo-login', { role }).then((r) => r.data),
   me: () => http.get<CurrentUser>('/auth/me').then((r) => r.data),
+  logout: () => http.post('/auth/logout'),
   changePassword: (body: { currentPassword: string; newPassword: string }) => http.post('/auth/change-password', body),
   passwordResetAvailability: () => http.get<{ available: boolean; linkValidMinutes: number }>('/auth/password-reset').then((r) => r.data),
   forgotPassword: (email: string) => http.post('/auth/forgot-password', { email }),
@@ -57,7 +58,10 @@ export function useSignOut() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
 
-  return () => {
+  return async () => {
+    // End the session on the server first, so the cookie is useless even if it was copied. Signing out locally
+    // happens either way (the session may already have ended).
+    await authApi.logout().catch(() => undefined)
     signOut()
     queryClient.clear()
     navigate('/login', { replace: true })

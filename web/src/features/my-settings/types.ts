@@ -7,3 +7,14 @@ export interface EmailPreferences {
 }
 
 export type EmailPreferencesInput = Omit<EmailPreferences, 'emailEnabled'>
+
+/** Mirrors Features/Sessions/SessionDto: one signed-in browser or device. */
+export interface SignedInSession {
+  id: string
+  createdAt: string
+  lastSeenAt: string
+  expiresAt: string
+  ipAddress: string | null
+  device: string
+  current: boolean
+}
