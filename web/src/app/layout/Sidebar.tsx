@@ -56,7 +56,7 @@ export function Sidebar() {
       className={cn(
         'fixed top-0 z-40 flex h-screen shrink-0 flex-col print:hidden border-r border-line bg-surface-sidebar transition-all duration-200 lg:sticky',
         mobileNavOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
-        wide ? 'w-[272px]' : 'w-[76px]',
+        wide ? 'w-[240px]' : 'w-[76px]',
       )}
     >
       <div className={cn('flex h-[72px] shrink-0 items-center gap-3 border-b border-line', wide ? 'px-5' : 'justify-center px-2')}>
