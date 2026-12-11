@@ -1,0 +1,51 @@
+# Render Blueprint: the NSBM ICU API on Render's free plan.
+# Render → New → Blueprint → pick this repository. It asks for the values marked "sync: false".
+# The web app is on Vercel and forwards /api here (web/vercel.json), so the browser sees one address.
+services:
+  - type: web
+    name: nsbm-icu-api            # gives https://nsbm-icu-api.onrender.com; if Render adds a suffix, update web/vercel.json
+    runtime: node
+    plan: free
+    region: singapore             # closest Render region to Sri Lanka
+    rootDir: server
+    # Dev dependencies (TypeScript) are needed to build, then dropped. The Prisma CLI stays: migrations run on start-up.
+    buildCommand: npm ci --include=dev --no-audit --no-fund && npx prisma generate && npm run build && npm prune --omit=dev
+    startCommand: node dist/main.js
+    healthCheckPath: /health/ready
+    # Deploy only after the GitHub Actions checks on main have passed.
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      # Neon → your project → Connection string, "Direct connection" (not the pooled one; migrations need it).
+      - key: DATABASE_URL
+        sync: false
+      - key: Jwt__Secret
+        generateValue: true
+      # The browser reaches the API through Vercel's address, never this one directly.
+      - key: ServeWebOnSameOrigin
+        value: "true"
+      # Render and Vercel are proxies: take the visitor's address from X-Forwarded-For (rate limits, audit log).
+      - key: ForwardedHeaders__Enabled
+        value: "true"
+      # true for the demo the VC tries (fictional people, one-click portals). false for real use.
+      - key: Demo__Enabled
+        value: "true"
+      # Only needed when Demo__Enabled is false: the first Unit admin, created when the database has none.
+      - key: Bootstrap__AdminEmail
+        sync: false
+      - key: Bootstrap__AdminPassword
+        sync: false
+      - key: Bootstrap__AdminFirstName
+        sync: false
+      - key: Bootstrap__AdminLastName
+        sync: false
+      # Optional: turns on the AI interviewer.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: Email__Mode
+        value: "Off"

@@ -1,7 +1,8 @@
 # Deploying the NSBM Industry Collaboration Unit platform
 
 This guide takes the platform from the repository to a running server. Development setup is in
-[ARCHITECTURE.md](ARCHITECTURE.md) §8.
+[ARCHITECTURE.md](ARCHITECTURE.md) §8. For a free demonstration deployment (Neon + Render + Vercel, with
+GitHub Actions CI/CD), see [HOSTING-FREE.md](HOSTING-FREE.md).
 
 ## 1. What runs where
 
