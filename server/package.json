@@ -13,6 +13,7 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "db:studio": "prisma studio --port 5555 --browser none",
     "db:dev": "tsx scripts/dev-database.ts",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate deploy",
