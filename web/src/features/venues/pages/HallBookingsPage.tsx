@@ -12,7 +12,8 @@ import { useSession } from '@/stores/authStore'
 import { useBookingOptions, useVenueBookings, useVenues } from '../api/venuesApi'
 import { BookingCard } from '../components/BookingCard'
 import { BookingFormDialog } from '../components/BookingFormDialog'
-import { addDays, formatDay, formatWeek, mondayOf, todayIso, weekDays } from '../weekDates'
+import { addDaysIso as addDays, todayIso } from '@/lib/dates'
+import { formatDay, formatWeek, mondayOf, weekDays } from '../weekDates'
 
 /** A week of hall allocations. The registrar allocates and cancels; Unit admins follow read-only. */
 export default function HallBookingsPage() {

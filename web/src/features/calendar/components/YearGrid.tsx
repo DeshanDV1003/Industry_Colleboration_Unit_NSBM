@@ -1,6 +1,7 @@
 import { cn } from '@/lib/cn'
 import { entryMeta } from '../config'
-import { daysInMonth, firstWeekday, MONTH_NAMES, toIso, todayIso, WEEKDAY_INITIALS } from '../calendarDates'
+import { daysInMonth, firstWeekday, MONTH_NAMES, toIso, WEEKDAY_INITIALS } from '../calendarDates'
+import { todayIso } from '@/lib/dates'
 import type { CalendarEntry } from '../types'
 
 interface YearGridProps {

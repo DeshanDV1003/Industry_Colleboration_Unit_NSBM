@@ -1,3 +1,4 @@
+import { parseIsoDay } from '@/lib/dates'
 import type { CompanyPipeline } from './types'
 
 /** Categorical slots in fixed order (never cycled). Each maps to a validated CSS token with light and dark steps. */
@@ -16,6 +17,4 @@ export const PIPELINE_STAGES: { key: keyof Omit<CompanyPipeline, 'company' | 'to
 export const PERIODS = [4, 12, 26, 52] as const
 
 const dayFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
-const parse = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d) }
-export const formatDay = (iso: string) => dayFormat.format(parse(iso))
-export const percent = (part: number, whole: number) => (whole === 0 ? 0 : Math.round((100 * part) / whole))
+export const formatDay = (iso: string) => dayFormat.format(parseIsoDay(iso))

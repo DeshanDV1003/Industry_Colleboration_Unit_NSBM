@@ -12,7 +12,8 @@ import { ChartCard, DataTable } from '../components/ChartCard'
 import { LineChart } from '../components/LineChart'
 import { PipelineBars } from '../components/PipelineBars'
 import { StatTile } from '@/components/ui/StatTile'
-import { PERIODS, PIPELINE_STAGES, SERIES, SINGLE, formatDay, percent } from '../config'
+import { PERIODS, PIPELINE_STAGES, SERIES, SINGLE, formatDay } from '../config'
+import { percent } from '@/lib/format'
 
 /** Trends for the Unit head and lecturers. Counts and averages over groups only; nothing ranks a student. */
 export default function AnalyticsPage() {

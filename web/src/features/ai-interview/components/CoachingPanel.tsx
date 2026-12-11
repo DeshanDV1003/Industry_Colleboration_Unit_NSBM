@@ -3,7 +3,8 @@ import { Button } from '@/components/ui/Button'
 import { Card, CardBody, CardHeader } from '@/components/ui/Card'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { cn } from '@/lib/cn'
-import { liveTips, percent } from '../coaching/faceMetrics'
+import { percent } from '@/lib/format'
+import { liveTips } from '../coaching/faceMetrics'
 import { useFaceCoach } from '../coaching/useFaceCoach'
 
 function Meter({ label, value }: { label: string; value: number }) {

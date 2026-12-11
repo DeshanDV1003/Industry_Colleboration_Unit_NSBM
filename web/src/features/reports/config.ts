@@ -1,3 +1,4 @@
+import { addDaysIso, todayIso } from '@/lib/dates'
 import { CalendarClock, CalendarHeart, ClipboardCheck, Users, type LucideIcon } from 'lucide-react'
 import type { Role } from '@/config/roles'
 import type { ReportParams } from './types'
@@ -17,8 +18,7 @@ export interface ReportDefinition {
   defaults: () => ReportParams
 }
 
-const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-const daysFromToday = (days: number) => { const d = new Date(); d.setDate(d.getDate() + days); return iso(d) }
+const daysFromToday = (days: number) => addDaysIso(todayIso(), days)
 
 export const REPORTS: ReportDefinition[] = [
   {

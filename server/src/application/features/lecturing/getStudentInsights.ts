@@ -3,7 +3,7 @@ import { loadStudentEvidence } from '../../common/evidence.js'
 import type { AppContext, Db } from '../../common/interfaces.js'
 import { sortByText } from '../../../shared/text.js'
 import type { ActivityItemDto, InsightAttemptDto, StudentInsightsDto } from './lecturingDtos.js'
-import { loadProgress } from './studentProgress.js'
+import { loadProgressSummaries } from './studentProgress.js'
 
 const RecentActivityCount = 10
 
@@ -11,7 +11,7 @@ export async function getStudentInsights(ctx: AppContext, id: number): Promise<S
   const db = ctx.db
   const student = await db.student.findUnique({ where: { id }, include: { careerPath: { select: { name: true } } } })
   if (!student) throw NotFoundError.for('Student', id)
-  const progress = (await loadProgress(db, [id], ctx.clock.utcNow())).get(id)!
+  const progress = (await loadProgressSummaries(db, [id], ctx.clock.utcNow())).get(id)!
   const evidence = await loadStudentEvidence(db, id)
   const skills = sortByText(await db.skill.findMany({ select: { id: true, name: true } }), (s) => s.name)
 

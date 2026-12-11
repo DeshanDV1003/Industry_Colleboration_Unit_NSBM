@@ -1,13 +1,10 @@
+import { parseIsoDay } from '@/lib/dates'
 import type { CalendarEntry } from './types'
 
 /** ISO date helpers that work in local calendar days, never through UTC time conversion. */
 export const toIso = (year: number, month: number, day: number) =>
   `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
 
-export const todayIso = () => {
-  const d = new Date()
-  return toIso(d.getFullYear(), d.getMonth(), d.getDate())
-}
 
 export const daysInMonth = (year: number, month: number) => new Date(year, month + 1, 0).getDate()
 
@@ -19,7 +16,7 @@ export const WEEKDAY_INITIALS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
 const longDate = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 const shortDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
-const parse = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d) }
+const parse = parseIsoDay
 
 export const formatLongDay = (iso: string) => longDate.format(parse(iso))
 export const formatRange = (start: string, end: string) =>

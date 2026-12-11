@@ -93,7 +93,6 @@ export function addReading(totals: CoachingTotals, r: FaceReading): CoachingTota
   }
 }
 
-export const percent = (part: number, whole: number) => (whole === 0 ? 0 : Math.round((part / whole) * 100))
 
 /** Plain-language tips for the current moment, most useful first. */
 export function liveTips(r: FaceReading): string[] {

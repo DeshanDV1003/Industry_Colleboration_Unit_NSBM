@@ -2,7 +2,7 @@ import { SkillSignalRules } from '../../../domain/rules/skillSignalRules.js'
 import type { AppContext } from '../../common/interfaces.js'
 import { compareText } from '../../../shared/text.js'
 import type { StudentDirectoryItemDto } from './lecturingDtos.js'
-import { loadProgress } from './studentProgress.js'
+import { loadProgressSummaries } from './studentProgress.js'
 
 export interface StudentDirectoryQuery { search: string | null; needsFollowUpOnly: boolean }
 
@@ -14,7 +14,7 @@ export async function getStudentDirectory(ctx: AppContext, query: StudentDirecto
   const term = query.search?.trim().toLowerCase()
   if (term) rows = rows.filter((r) => r.name.toLowerCase().includes(term) || r.studentNo.toLowerCase().includes(term) || (r.path?.toLowerCase().includes(term) ?? false))
   rows.sort((a, b) => compareText(a.firstName, b.firstName) || compareText(a.lastName, b.lastName))
-  const progress = await loadProgress(ctx.db, rows.map((r) => r.id), ctx.clock.utcNow())
+  const progress = await loadProgressSummaries(ctx.db, rows.map((r) => r.id), ctx.clock.utcNow())
   return rows
     .map((r) => {
       const p = progress.get(r.id)!

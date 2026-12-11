@@ -17,7 +17,7 @@ export interface StudentProgressSummary {
 const latest = (dates: readonly Date[]): Date | null =>
   dates.length === 0 ? null : dates.reduce((a, b) => (b.getTime() > a.getTime() ? b : a))
 
-export async function loadProgress(db: Db, studentIds: readonly number[], now: Date): Promise<Map<number, StudentProgressSummary>> {
+export async function loadProgressSummaries(db: Db, studentIds: readonly number[], now: Date): Promise<Map<number, StudentProgressSummary>> {
   const ids = [...studentIds]
   const students = await db.student.findMany({ where: { id: { in: ids } }, select: { id: true, careerPathId: true } })
   const attemptRows = await db.taskAttempt.groupBy({

@@ -1,14 +1,6 @@
-/** Week helpers on ISO "yyyy-mm-dd" days, computed in local calendar days (never through UTC). */
-const parse = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d) }
-const format = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+import { addDaysIso as addDays, parseIsoDay as parse } from '@/lib/dates'
 
-export const todayIso = () => format(new Date())
-
-export const addDays = (iso: string, days: number) => {
-  const d = parse(iso)
-  d.setDate(d.getDate() + days)
-  return format(d)
-}
+/** Week helpers on ISO "yyyy-mm-dd" days, built on the shared local-day helpers. */
 
 /** The Monday of the week containing the day. */
 export const mondayOf = (iso: string) => addDays(iso, -((parse(iso).getDay() + 6) % 7))
