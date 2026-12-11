@@ -59,10 +59,10 @@ export function Sidebar() {
         wide ? 'w-[240px]' : 'w-[76px]',
       )}
     >
-      <div className={cn('flex h-[72px] shrink-0 items-center gap-3 border-b border-line', wide ? 'px-5' : 'justify-center px-2')}>
-        <BrandLogo className={wide ? 'h-10' : 'h-7'} />
+      <div className={cn('flex h-[72px] shrink-0 items-center gap-2.5 border-b border-line', wide ? 'px-4' : 'justify-center px-2')}>
+        <BrandLogo className={wide ? 'h-8' : 'h-7'} />
         {wide && (
-          <div className="min-w-0 border-l border-line pl-3 leading-tight">
+          <div className="min-w-0 border-l border-line pl-2.5 leading-tight">
             <p className="text-[12.5px] font-bold text-heading">{BRAND.unit}</p>
             <p className="mt-0.5 truncate text-[11px] text-muted">{BRAND.faculty}</p>
           </div>
