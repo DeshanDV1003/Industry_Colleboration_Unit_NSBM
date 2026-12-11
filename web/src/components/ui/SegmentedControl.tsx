@@ -9,7 +9,7 @@ interface SegmentedControlProps<T extends string> {
 
 export function SegmentedControl<T extends string>({ value, options, onChange, ariaLabel }: SegmentedControlProps<T>) {
   return (
-    <div role="tablist" aria-label={ariaLabel} className="inline-flex rounded-xl border border-line bg-surface-subtle p-1">
+    <div role="tablist" aria-label={ariaLabel} className="inline-flex max-w-full overflow-x-auto rounded-xl border border-line bg-surface-subtle p-1">
       {options.map((option) => {
         const active = option.value === value
         return (
@@ -21,7 +21,7 @@ export function SegmentedControl<T extends string>({ value, options, onChange, a
             aria-selected={active}
             onClick={() => onChange(option.value)}
             className={cn(
-              'flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors',
+              'flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors',
               active ? 'bg-surface text-heading shadow-card' : 'text-muted hover:text-heading',
             )}
           >

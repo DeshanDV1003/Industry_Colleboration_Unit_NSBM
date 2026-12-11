@@ -13,7 +13,7 @@ export function Toaster() {
   const { items, dismiss } = useToastStore()
 
   return (
-    <div aria-live="polite" className="fixed bottom-5 right-5 z-[100] flex w-[340px] flex-col gap-2">
+    <div aria-live="polite" className="fixed inset-x-3 bottom-3 z-[100] flex flex-col gap-2 sm:inset-x-auto sm:bottom-5 sm:right-5 sm:w-[340px]">
       {items.map(({ id, message, tone }) => {
         const Icon = ICONS[tone]
         return (
